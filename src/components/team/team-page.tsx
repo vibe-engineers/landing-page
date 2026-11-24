@@ -6,6 +6,7 @@ import { motion } from 'framer-motion'
 import { teamMembers } from '@/lib/team'
 import MotionSection from '@/components/common/motion-section'
 import { cn } from '@/lib/utils'
+import { useEntranceMotion } from '@/hooks/use-entrance-motion'
 
 /**
  * Props supplied to the team page component.
@@ -13,6 +14,7 @@ import { cn } from '@/lib/utils'
 interface TeamPageProps {
   title: string
   subtitle: string
+  role: string
 }
 
 /**
@@ -21,10 +23,11 @@ interface TeamPageProps {
  * @param props - The localized title and subtitle for the page.
  * @returns The team showcase section.
  */
-const TeamPage: FC<TeamPageProps> = ({ title, subtitle }) => {
+const TeamPage: FC<TeamPageProps> = ({ title, subtitle, role }) => {
   const [activeMemberIndex, setActiveMemberIndex] = useState<number | null>(
     null
   )
+  const entranceMotion = useEntranceMotion()
 
   /**
    * Toggles the active member when interacting via touch or pen input.
@@ -59,15 +62,23 @@ const TeamPage: FC<TeamPageProps> = ({ title, subtitle }) => {
                 <motion.div
                   key={index}
                   className="text-center group"
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.5, delay: index * 0.1 }}
+                  initial={false}
+                  animate={
+                    entranceMotion
+                      ? { opacity: [0, 1], scale: [0.9, 1] }
+                      : { opacity: 1, scale: 1 }
+                  }
+                  transition={
+                    entranceMotion
+                      ? { duration: 0.5, delay: index * 0.1 }
+                      : { duration: 0 }
+                  }
                   onPointerDown={handleTouchToggle(index)}
                 >
                   <div className="relative w-32 h-32 mx-auto mb-4">
                     <Image
                       src={member.avatarSketch}
-                      alt={`${member.name} portrait illustration`}
+                      alt=""
                       fill
                       sizes="8rem"
                       className={cn(
@@ -87,8 +98,8 @@ const TeamPage: FC<TeamPageProps> = ({ title, subtitle }) => {
                       )}
                     />
                   </div>
-                  <h3 className="text-xl font-semibold">{member.name}</h3>
-                  <p className="text-foreground/70">{member.role}</p>
+                  <h2 className="text-xl font-semibold">{member.name}</h2>
+                  <p className="text-foreground/70">{role}</p>
                 </motion.div>
               ))}
             </div>

@@ -9,7 +9,6 @@ import {
   CardDescription,
 } from '@/components/common/ui/card'
 import { Button } from '@/components/common/ui/button'
-import { Link } from '@/navigation'
 import { useTranslations } from 'next-intl'
 import { ThemedLogo } from '@/components/common/themed-logo'
 
@@ -20,9 +19,6 @@ import { ThemedLogo } from '@/components/common/themed-logo'
  */
 export default function ToolsGrid() {
   const t = useTranslations('tools')
-  const displayedTools = tools.filter((tool) =>
-    ['vibechecks', 'vibegen', 'viberetry'].includes(tool.name)
-  )
 
   return (
     <section id="tools" className="py-16 md:py-24 scroll-mt-16 md:scroll-mt-24">
@@ -34,7 +30,7 @@ export default function ToolsGrid() {
           <p className="mt-4 text-lg text-foreground/70">{t('subtitle')}</p>
         </div>
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
-          {displayedTools.map((tool) => (
+          {tools.map((tool) => (
             <Card
               key={tool.name}
               className="flex flex-col overflow-hidden shadow-lg transition-transform motion-safe:hover:-translate-y-2"
@@ -44,7 +40,7 @@ export default function ToolsGrid() {
                   <ThemedLogo
                     lightSrc={tool.lightImageSrc}
                     darkSrc={tool.darkImageSrc}
-                    alt={`${t(`${tool.name}.name`)} logo`}
+                    alt=""
                     width={48}
                     height={48}
                     className="h-full w-full object-contain"
@@ -77,13 +73,11 @@ export default function ToolsGrid() {
                   variant="link"
                   className="mt-6 px-0 justify-start"
                 >
-                  <Link
-                    href={tool.learnMoreHref}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {t(`${tool.name}.learnMore`)} &rarr;
-                  </Link>
+                  <a href={`#example-${tool.name}`}>
+                    {t('viewExample')}{' '}
+                    <span className="sr-only">{tool.name}</span>
+                    <span aria-hidden="true">&rarr;</span>
+                  </a>
                 </Button>
               </CardContent>
             </Card>

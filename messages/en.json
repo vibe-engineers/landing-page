@@ -1,7 +1,7 @@
 {
   "siteConfig": {
     "name": "Vibe Engineers",
-    "description": "Vibe Engineers builds playful, boundary-pushing tools that let AI influence runtime control flow."
+    "description": "Open-source tools for AI-powered conditions, function results, and retries in Python and TypeScript."
   },
   "navLinks": {
     "tools": "Tools",
@@ -9,10 +9,14 @@
     "examples": "Examples",
     "faq": "FAQ"
   },
+  "controls": {
+    "menu": "Navigation menu",
+    "close": "Close menu",
+    "theme": "Toggle theme"
+  },
   "hero": {
-    "announcement": "Pushing the boundaries of runtime logic",
     "tagline": "Bring vibes into your code.",
-    "subcopy": "We're building the next generation of developer tools that inject AI into runtime logic. Our vibe tools are playful, non-deterministic, and designed to push the boundaries of what's possible.",
+    "subcopy": "Let AI check conditions, fill in functions, and decide when to retry in Python or TypeScript.",
     "primaryCta": "Our Vibe Toolkit",
     "secondaryCta": "Vibe With Us"
   },
@@ -25,10 +29,9 @@
       "valueProp": "Flow with vibes: LLM-powered if-statements and loops!",
       "bullets": [
         "Write conditions in natural language",
-        "Shift away from rigid if/else logic",
-        "Let the LLM guide your code paths"
-      ],
-      "learnMore": "Start Vibing"
+        "Get a true or false result",
+        "Use the answer in an if statement or loop"
+      ]
     },
     "vibegen": {
       "name": "vibegen",
@@ -37,19 +40,18 @@
         "Stub unimplemented functions",
         "Generate return values on the fly",
         "Accelerate prototyping and development"
-      ],
-      "learnMore": "Start Vibing"
+      ]
     },
     "viberetry": {
       "name": "viberetry",
       "valueProp": "If you don’t succeed: vibe, vibe again.",
       "bullets": [
         "Retry with natural-language policies",
-        "Context-aware error handling",
-        "Real-time adaptive strategies"
-      ],
-      "learnMore": "Start Vibing"
-    }
+        "Let the model weigh the error and earlier attempts",
+        "Set a maximum number of retries"
+      ]
+    },
+    "viewExample": "View example"
   },
   "philosophy": {
     "title": "Our Philosophy",
@@ -61,7 +63,7 @@
       },
       "nonDeterminism": {
         "title": "Embracing Non-Determinism",
-        "description": "Not everything needs to be predictable. Sometimes the best vibes come from a little chaos, beautifully controlled"
+        "description": "Not everything needs to be predictable. Sometimes the best vibes come from a little chaos, beautifully controlled."
       },
       "boundaryPushing": {
         "title": "Boundary Pushing",
@@ -75,25 +77,79 @@
     "quote": "Why settle for boring, predictable code when you can have code with personality, context, and a little bit of magic?",
     "quoteAuthor": "The Vibe Crew"
   },
+  "localDemo": {
+    "mode": "Browser demo",
+    "views": "Example view",
+    "intro": "Try the TypeScript packages with a model running on your device. Your inputs stay in this tab.",
+    "download": "First use may download Qwen2.5 (about 900 MB). The examples and remix share this local model.",
+    "loadRun": "Load model & run",
+    "run": "Run example",
+    "loadRemix": "Load model & remix",
+    "remix": "Remix this line",
+    "remixCredit": "Remixed on this device with VibeGen",
+    "restore": "Restore original",
+    "stop": "Stop",
+    "close": "Close",
+    "busy": "Another demo is using the model.",
+    "loading": "Preparing the local model…",
+    "loadingFiles": "Loading model files…",
+    "running": "Running on your device…",
+    "result": "Result",
+    "browserCode": "Browser code for {tool}",
+    "guide": "Browser guide",
+    "recovered": "Retried and read the report on attempt {attempts}.",
+    "declined": "Retry declined after {attempts, plural, one {# attempt} other {# attempts}}.",
+    "stopped": "Retried once. The report was still unavailable after {attempts} attempts.",
+    "vibechecks": {
+      "label": "Statement",
+      "initial": "Ice is cold.",
+      "hint": "Edit the statement. VibeChecks asks the model whether it’s true."
+    },
+    "vibegen": {
+      "label": "Word",
+      "initial": "hot",
+      "hint": "Give VibeGen a word. Its generated function returns an antonym."
+    },
+    "viberetry": {
+      "label": "Simulated failure",
+      "transient": "The report is still being written",
+      "permanent": "Permission to read the report was denied",
+      "hint": "The first read fails. VibeRetry asks the model whether to try once more."
+    },
+    "error": {
+      "load": "The model couldn’t load. Check your connection and available storage, then try again.",
+      "run": "The model couldn’t finish this example. You can try again.",
+      "timeout": "The model took too long to respond. You can try again.",
+      "cancelled": "Stopped."
+    }
+  },
   "codeExamples": {
     "title": "See the Vibes in Action",
-    "subtitle": "Check out the vibes in these quick and simple examples.",
+    "subtitle": "Run <code>{install}</code> and set <code>GEMINI_API_KEY</code> to try this Gemini example.",
     "copy": "Copy code",
     "copied": {
-      "title": "Copied to clipboard!",
-      "description": "Example for {key} is ready to paste."
+      "title": "Copied",
+      "description": "Copied {tool} ({language})."
     },
     "vibechecks": {
       "label": "vibechecks",
-      "description": "A conditional check to determine code path based on an AI-influenced boolean."
+      "description": "Check whether a whippet is a sighthound."
     },
     "viberetry": {
       "label": "viberetry",
-      "description": "An AI-powered retry mechanism that adapts its strategy based on previous attempts."
+      "description": "Provide a local report.txt file. If a read fails, AI decides whether to retry."
     },
     "vibegen": {
       "label": "vibegen",
-      "description": "Generate responses for an unimplemented function."
+      "description": "Generate a one-word antonym."
+    },
+    "codeLabel": "{tool} code in {language}",
+    "toolsLabel": "Toolkit examples",
+    "languageLabel": "Programming language",
+    "packageLink": "{tool} on {registry}",
+    "copyError": {
+      "title": "Couldn’t copy the code",
+      "description": "Select the code and copy it manually."
     }
   },
   "notice": {
@@ -116,23 +172,23 @@
     },
     "q2": {
       "question": "How can I manage my API costs and limits?",
-      "answer": "Vibe Engineers tools come with configurable modes (e.g. 'CHILL', 'EAGER', 'AGGRESSIVE') to help manage API usage. If you are concerned about costs, consider using Google Gemini API which provides a free tier for experimentation."
+      "answer": "CHILL makes one attempt per model evaluation, EAGER up to two, and AGGRESSIVE up to three. Your provider SDK may also retry requests. The on-device demos use your hardware and require no API key."
     },
     "q3": {
       "question": "Can I use vibe tools in production?",
       "answer": "Yes, but start small, monitor closely and evaluate your use cases. The tools are built for experimentation and can power production systems once you layer in guardrails, fallbacks, and incremental rollouts to control risk."
     },
     "q4": {
-      "question": "Do the tools require a specific language or framework?",
-      "answer": "Our tools are currently written and published as Python libraries. We are exploring support for other languages such as TypeScript/Javascript based on community interest."
+      "question": "Which languages and AI providers can I use?",
+      "answer": "VibeChecks, VibeGen, and VibeRetry support OpenAI and Gemini in Python and on Node.js 22.13 or later. All three TypeScript packages support local inference with WebLLM in a compatible WebGPU browser starting with version 0.1.1. On Node.js, VibeChecks and VibeRetry can also use TypeSafe’s Jev for decisions."
     },
     "q5": {
       "question": "How do I start experimenting with vibe-driven code?",
-      "answer": "Check out the code examples on this page, explore the GitHub repositories, and try the tools in a sandboxed environment. Start with small features and progressively add more 'vibe' as you gain confidence."
+      "answer": "Choose a tool in the examples and copy the Python or TypeScript snippet. On a supported device, choose Browser demo to try your own input, or select Remix this line beneath the philosophy quote to see VibeGen rewrite it."
     },
     "q6": {
       "question": "Are the tools open source?",
-      "answer": "Yes, all Vibe Engineers tools are open source and available on GitHub. We believe in the power of community collaboration to push the boundaries of software engineering. We welcome contributions, feedback, and new ideas."
+      "answer": "Yes. The libraries use the MIT license. You can find our public repositories in the Vibe Engineers organization on GitHub, where we welcome issues and pull requests."
     }
   },
   "footer": {
@@ -175,18 +231,19 @@
     "toast": {
       "title": "Language updated",
       "description": "Switched to {lang}"
-    }
+    },
+    "choose": "Choose language (currently English)"
   },
   "privacyPolicy": {
     "title": "Privacy Policy",
-    "lastUpdated": "Last updated: September 21, 2025",
+    "lastUpdated": "Last updated: November 24, 2026",
     "sections": [
       {
-        "content": "Your privacy is important to us. This Privacy Policy explains how Vibe Engineers (\\\"we\\\", \\\"us\\\", or \\\"our\\\") collects, uses, and protects your information when you use our Services."
+        "content": "Your privacy is important to us. This Privacy Policy explains how Vibe Engineers (\"we\", \"us\", or \"our\") collects, uses, and protects your information when you use our Services."
       },
       {
         "title": "Information We Collect",
-        "content": "We may collect information that you voluntarily provide, such as your name, email address, or other contact details. We also collect usage data automatically, including your IP address, browser type, and interactions with the Services."
+        "content": "If you contact us, we receive the information you choose to share. When you request a page or file, the web host receives connection information such as your IP address and browser type."
       },
       {
         "title": "How We Use Information",
@@ -194,11 +251,15 @@
       },
       {
         "title": "Sharing of Information",
-        "content": "We do not sell your personal information. We may share information with trusted service providers who assist us in operating the Services, or when required by law. Any third parties are obligated to protect your information and use it only for the purposes we specify."
+        "content": "We do not sell your personal information. We may share information with service providers who help operate the site or when required by law. External services, including the hosts that deliver model files, handle the requests they receive under their own privacy policies."
       },
       {
-        "title": "Cookies and Tracking",
-        "content": "Our Services may use cookies and similar technologies to enhance your experience, analyze usage, and deliver personalized content. You can adjust your browser settings to refuse cookies, but this may limit certain features of the Services."
+        "title": "On-device demos",
+        "content": "Starting a browser demo or a line remix can download model files from Hugging Face and GitHub. Those hosts receive the download request, including your IP address. The model processes your inputs and generates results on your device. The browser can cache its files for later visits."
+      },
+      {
+        "title": "Browser Preferences",
+        "content": "Switching the site language can set a language cookie. Your browser stores your theme and example-language preferences locally. You can clear these preferences and any downloaded model files in your browser’s site-data settings."
       },
       {
         "title": "Data Retention",
@@ -214,20 +275,21 @@
       },
       {
         "title": "Changes to This Policy",
-        "content": "We may update this Privacy Policy from time to time. We will post the updated policy on this page and revise the \\\"Last updated\\\" date below. Continued use of the Services after changes are made constitutes acceptance of the updated policy."
+        "content": "We may update this Privacy Policy from time to time. We will post the updated policy on this page and revise the \"Last updated\" date below. Continued use of the Services after changes are made constitutes acceptance of the updated policy."
       },
       {
         "title": "Contact Us",
         "content": "If you have any questions about this Privacy Policy, please contact us at <emailLink>vibe.engineers.team@gmail.com</emailLink>."
       }
-    ]
+    ],
+    "description": "How Vibe Engineers handles site visits, browser preferences, and on-device demos."
   },
   "termsOfService": {
     "title": "Terms of Service",
-    "lastUpdated": "Last updated: September 21, 2025",
+    "lastUpdated": "Last updated: November 24, 2026",
     "sections": [
       {
-        "content": "Welcome to Vibe Engineers. These Terms of Service (\\\"Terms\\\") govern your access to and use of our website, tools, and services (collectively, the \\\"Services\\\"). By accessing or using the Services, you agree to be bound by these Terms."
+        "content": "Welcome to Vibe Engineers. These Terms of Service (\"Terms\") govern your access to and use of our website, tools, and services (collectively, the \"Services\"). By accessing or using the Services, you agree to be bound by these Terms."
       },
       {
         "title": "Use of Services",
@@ -235,7 +297,7 @@
       },
       {
         "title": "Intellectual Property",
-        "content": "Unless otherwise noted, all materials, features, and functionality included in the Services are owned by Vibe Engineers or our licensors and are protected by intellectual property laws. You may not reproduce, distribute, modify, or create derivative works without our prior written consent."
+        "content": "The Vibe Engineers libraries use the <toolkitLicense>MIT license</toolkitLicense>. The browser demos also use <webllmLicense>WebLLM</webllmLicense>. You may use, copy, modify, and distribute open-source components as their licenses permit. For other materials, reproduction, distribution, modification, and derivative works require prior written consent from the rights holder."
       },
       {
         "title": "User Obligations",
@@ -247,7 +309,7 @@
       },
       {
         "title": "Disclaimer of Warranties",
-        "content": "The Services are provided on an \\\"as is\\\" and \\\"as available\\\" basis without warranties of any kind, whether express or implied. We do not guarantee that the Services will be error-free or uninterrupted."
+        "content": "The Services are provided on an \"as is\" and \"as available\" basis without warranties of any kind, whether express or implied. We do not guarantee that the Services will be error-free or uninterrupted."
       },
       {
         "title": "Limitation of Liability",
@@ -261,10 +323,13 @@
         "title": "Contact Us",
         "content": "If you have any questions about these Terms, please contact us at <emailLink>vibe.engineers.team@gmail.com</emailLink>."
       }
-    ]
+    ],
+    "description": "The terms for using the Vibe Engineers website and tools, including open-source licensing."
   },
   "teamPage": {
     "title": "The Vibe Crew",
-    "subtitle": "We vibe, we build, we share."
+    "subtitle": "We vibe, we build, we share.",
+    "role": "Not Your Average Vibe Engineer",
+    "description": "Meet the developers behind the Vibe Engineers toolkit."
   }
 }

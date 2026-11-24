@@ -7,7 +7,7 @@ import { Button } from '@/components/common/ui/button'
 import { ThemedLogo } from '@/components/common/themed-logo'
 import { Github } from 'lucide-react'
 import { FaDiscord } from 'react-icons/fa6'
-import { scrollToSection } from '@/lib/utils'
+import { scrollToTop } from '@/lib/utils'
 
 const currentYear = new Date().getFullYear()
 
@@ -48,36 +48,38 @@ export default function Footer() {
             <Link
               href="/"
               className="flex items-center space-x-2"
-              onClick={scrollToSection}
+              onClick={scrollToTop}
             >
               <ThemedLogo
                 darkSrc="/images/dark-theme-logo.webp"
                 lightSrc="/images/light-theme-logo.webp"
-                alt="Vibe Engineers Logo"
+                alt=""
                 width={32}
                 height={32}
               />
               <span className="font-bold text-lg">{t('siteConfig.name')}</span>
             </Link>
             <div className="mt-4 flex space-x-2">
-              <Link
-                href={siteConfig.links.github}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <Button variant="ghost" size="icon" aria-label="GitHub">
+              <Button asChild variant="ghost" size="icon">
+                <a
+                  href={siteConfig.links.github}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="GitHub"
+                >
                   <Github className="h-5 w-5" />
-                </Button>
-              </Link>
-              <Link
-                href={siteConfig.links.discord}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <Button variant="ghost" size="icon" aria-label="Discord">
+                </a>
+              </Button>
+              <Button asChild variant="ghost" size="icon">
+                <a
+                  href={siteConfig.links.discord}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Discord"
+                >
                   <FaDiscord className="h-5 w-5" />
-                </Button>
-              </Link>
+                </a>
+              </Button>
             </div>
           </div>
           <div className="md:col-span-8 grid grid-cols-2 md:grid-cols-3 gap-8">

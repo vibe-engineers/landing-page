@@ -13,58 +13,20 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /**
- * Handles smooth scrolling to anchor targets and locale-aware home navigation for header/footer links.
- *
- * @param event - The anchor click event whose default navigation might be prevented.
+ * Scrolls the brand link back to the top when its destination is already open.
  */
-export function scrollToSection(event: ReactMouseEvent<HTMLAnchorElement>) {
-  const href = event.currentTarget.getAttribute('href')
-
-  if (!href) return
-
-  // case 1: homepage root
-  const isSeekingHomePageRoot = /^\/(en|zh)?$/.test(href)
-  if (isSeekingHomePageRoot) {
-    const isOnHomePage = /^\/(en|zh)?$/.test(window.location.pathname)
-    // already on homepage, scroll to top
-    if (isOnHomePage) {
-      event.preventDefault()
-      window.scrollTo({
-        top: 0,
-        behavior: 'smooth',
-      })
-    }
+export function scrollToTop(event: ReactMouseEvent<HTMLAnchorElement>) {
+  if (
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  )
     return
-  }
-
-  // case 2: hash-based scrolling
-  if (href.includes('#')) {
+  const { href } = event.currentTarget
+  if (href === window.location.href) {
     event.preventDefault()
-    const hash = href.substring(href.indexOf('#'))
-
-    if (hash === '#') {
-      window.scrollTo({
-        top: 0,
-        behavior: 'smooth',
-      })
-      return
-    }
-
-    if (hash.length > 1) {
-      const target = document.getElementById(hash.slice(1))
-      if (target) {
-        target.scrollIntoView({
-          behavior: 'smooth',
-          block: 'start',
-          inline: 'nearest',
-        })
-      } else {
-        const localeMatch = window.location.pathname.match(/^\/(en|zh)(?=\/|$)/)
-        const homePath = localeMatch ? `/${localeMatch[1]}` : '/'
-        const normalizedHomePath = homePath === '/' ? '' : homePath
-
-        window.location.href = `${normalizedHomePath}/#${hash.slice(1)}`
-      }
-    }
+    window.scrollTo({ top: 0 })
   }
 }

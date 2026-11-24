@@ -2,6 +2,9 @@ import Header from '@/components/common/header'
 import Footer from '@/components/common/footer'
 import { getTranslations } from 'next-intl/server'
 import MotionSection from '@/components/common/motion-section'
+import { metadataFor } from '@/lib/page-metadata'
+
+export const generateMetadata = metadataFor('/terms-of-service')
 
 /**
  * Renders the localized terms of service page with structured content sections.
@@ -44,6 +47,22 @@ export default async function TermsPage({
                         {t.rich(`sections.${index}.content`, {
                           emailLink: (chunks) => (
                             <a href={`mailto:${chunks}`} className="underline">
+                              {chunks}
+                            </a>
+                          ),
+                          toolkitLicense: (chunks) => (
+                            <a
+                              href="/licenses/vibe-toolkit.txt"
+                              className="underline"
+                            >
+                              {chunks}
+                            </a>
+                          ),
+                          webllmLicense: (chunks) => (
+                            <a
+                              href="/licenses/webllm.txt"
+                              className="underline"
+                            >
                               {chunks}
                             </a>
                           ),

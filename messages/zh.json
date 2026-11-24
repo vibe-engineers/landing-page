@@ -1,7 +1,7 @@
 {
   "siteConfig": {
     "name": "Vibe Engineers",
-    "description": "Vibe Engineers 打造充满趣味、突破边界的工具，让 AI 影响运行时控制流。"
+    "description": "适用于 Python 和 TypeScript 的开源工具，让 AI 判断条件、生成函数返回值并决定是否重试。"
   },
   "navLinks": {
     "tools": "工具",
@@ -9,10 +9,14 @@
     "examples": "示例",
     "faq": "常见问题"
   },
+  "controls": {
+    "menu": "导航菜单",
+    "close": "关闭菜单",
+    "theme": "切换主题"
+  },
   "hero": {
-    "announcement": "推动运行时逻辑的边界",
     "tagline": "将 Vibe 带入您的代码。",
-    "subcopy": "我们正在构建下一代开发者工具，将 AI 注入运行时逻辑。我们的 vibe 工具充满趣味、具有非确定性，旨在突破可能性的极限。",
+    "subcopy": "用 Python 或 TypeScript，让 AI 判断条件、生成函数返回值，或决定是否重试。",
     "primaryCta": "我们的 Vibe 工具包",
     "secondaryCta": "和我们一起 Vibe"
   },
@@ -25,20 +29,18 @@
       "valueProp": "跟随 Vibe 流动：由大语言模型驱动的 if 语句和循环！",
       "bullets": [
         "用自然语言编写条件",
-        "摆脱僵硬的 if/else 逻辑",
-        "让大模型引导你的代码路径"
-      ],
-      "learnMore": "开始 Vibe"
+        "得到真或假的判断结果",
+        "在条件语句或循环中使用结果"
+      ]
     },
     "viberetry": {
       "name": "viberetry",
       "valueProp": "初次不成，继续 Vibe。",
       "bullets": [
         "用自然语言描述重试策略",
-        "具备语境感知的错误处理",
-        "实时调整的自适应方案"
-      ],
-      "learnMore": "开始 Vibe"
+        "让模型结合错误和之前的尝试作出判断",
+        "设置最大重试次数"
+      ]
     },
     "vibegen": {
       "name": "vibegen",
@@ -47,9 +49,9 @@
         "为未实现的函数搭建桩件",
         "即时生成返回值",
         "加速原型设计与开发"
-      ],
-      "learnMore": "开始 Vibe"
-    }
+      ]
+    },
+    "viewExample": "查看示例"
   },
   "philosophy": {
     "title": "我们的理念",
@@ -75,25 +77,79 @@
     "quote": "当你可以让代码带上个性、上下文和一点魔力时，为什么还要满足于无聊、可预测的代码？",
     "quoteAuthor": "Vibe Engineers 团队"
   },
+  "localDemo": {
+    "mode": "浏览器演示",
+    "views": "示例视图",
+    "intro": "使用设备上的模型体验 TypeScript 工具包。输入内容只在当前标签页内处理。",
+    "download": "首次使用可能需要下载 Qwen2.5（约 900 MB）。演示和句子改写共用这个本地模型。",
+    "loadRun": "加载模型并运行",
+    "run": "运行示例",
+    "loadRemix": "加载模型并改写",
+    "remix": "改写这句话",
+    "remixCredit": "由 VibeGen 在本设备上改写",
+    "restore": "恢复原句",
+    "stop": "停止",
+    "close": "关闭",
+    "busy": "另一个演示正在使用模型。",
+    "loading": "正在准备本地模型…",
+    "loadingFiles": "正在加载模型文件…",
+    "running": "正在本设备上运行…",
+    "result": "结果",
+    "browserCode": "查看 {tool} 的浏览器示例代码",
+    "guide": "浏览器指南",
+    "recovered": "模型决定重试，第 {attempts} 次尝试成功读取了报告。",
+    "declined": "模型决定停止，共尝试 {attempts} 次。",
+    "stopped": "模型决定重试一次，尝试 {attempts} 次后仍无法读取报告。",
+    "vibechecks": {
+      "label": "陈述",
+      "initial": "冰是冷的。",
+      "hint": "试着修改这句话。VibeChecks 会让模型判断真假。"
+    },
+    "vibegen": {
+      "label": "词语",
+      "initial": "热",
+      "hint": "给 VibeGen 一个词，它生成的函数会返回一个反义词。"
+    },
+    "viberetry": {
+      "label": "模拟故障",
+      "transient": "报告还在写入中",
+      "permanent": "没有读取报告的权限",
+      "hint": "第一次读取会失败。VibeRetry 会让模型决定是否再试一次。"
+    },
+    "error": {
+      "load": "模型加载失败。请检查网络连接和可用存储空间，然后重试。",
+      "run": "模型未能完成此次演示，可以再试一次。",
+      "timeout": "模型响应超时，可以再试一次。",
+      "cancelled": "已停止。"
+    }
+  },
   "codeExamples": {
     "title": "亲眼见证 Vibe 的实际表现",
-    "subtitle": "看看这些轻量又有趣的示例里 Vibe 如何流动。",
+    "subtitle": "运行 <code>{install}</code> 并设置 <code>GEMINI_API_KEY</code>，即可尝试这个 Gemini 示例。",
     "copy": "复制代码",
     "copied": {
-      "title": "已复制到剪贴板！",
-      "description": "{key} 的示例已准备好粘贴。"
+      "title": "已复制",
+      "description": "已复制 {tool} 的 {language} 示例。"
     },
     "vibechecks": {
       "label": "vibechecks",
-      "description": "根据受 AI 影响的布尔结果来决定代码路径的条件检查。"
+      "description": "判断惠比特犬是否属于视觉猎犬。"
     },
     "viberetry": {
       "label": "viberetry",
-      "description": "一种 AI 驱动的重试机制，会根据先前的尝试调整策略。"
+      "description": "请准备本地文件 report.txt。读取失败时，由 AI 判断是否重试。"
     },
     "vibegen": {
       "label": "vibegen",
-      "description": "为尚未实现的函数生成返回结果。"
+      "description": "生成一个英文反义词。"
+    },
+    "codeLabel": "{tool} 的 {language} 代码",
+    "toolsLabel": "工具示例",
+    "languageLabel": "编程语言",
+    "packageLink": "在 {registry} 上查看 {tool}",
+    "copyError": {
+      "title": "未能复制代码",
+      "description": "请选中代码并手动复制。"
     }
   },
   "notice": {
@@ -116,23 +172,23 @@
     },
     "q2": {
       "question": "如何管理我的 API 成本和限制？",
-      "answer": "Vibe Engineers 工具带有可配置的模式（例如“CHILL”、“EAGER”、“AGGRESSIVE”），以帮助管理 API 使用。如果您担心成本，可以考虑使用 Google Gemini API，它为实验提供免费套餐。"
+      "answer": "每次调用模型时，CHILL 模式只尝试一次，EAGER 最多两次，AGGRESSIVE 最多三次。服务商的 SDK 也可能自行重试。本地演示使用你设备上的硬件，无需 API 密钥。"
     },
     "q3": {
       "question": "我可以在生产环境中使用 vibe 工具吗？",
       "answer": "可以，但请从小处起步、密切监控，并持续评估你的用例。这些工具为实验而生；当你逐步加入护栏、回退方案和渐进式发布来控制风险时，它们同样可以驱动生产系统。"
     },
     "q4": {
-      "question": "这些工具需要特定的语言或框架吗？",
-      "answer": "我们的工具目前是作为 Python 库编写和发布的。我们正在根据社区的兴趣探索对 TypeScript/Javascript 等其他语言的支持。"
+      "question": "可以使用哪些编程语言和 AI 服务？",
+      "answer": "在 Python 或 Node.js 22.13 及以上版本中，VibeChecks、VibeGen 和 VibeRetry 都支持 OpenAI 和 Gemini。从 0.1.1 版起，这三个 TypeScript 包也都能通过 WebLLM 在支持 WebGPU 的浏览器中运行本地模型。在 Node.js 上，VibeChecks 和 VibeRetry 还可以用 TypeSafe 的 Jev 判断条件或决定是否重试。"
     },
     "q5": {
       "question": "如何开始体验“感觉”驱动的代码？",
-      "answer": "查看本页上的代码示例，探索 GitHub 存储库，并在沙盒环境中试用这些工具。从小的功能开始，随着信心的增强，逐步增加更多的“感觉”。"
+      "answer": "在示例中选择一款工具，复制 Python 或 TypeScript 代码即可开始。如果设备支持，还可以选择“浏览器演示”，试试自己的输入，或在理念引文下方选择“改写这句话”，看看 VibeGen 会怎样改写它。"
     },
     "q6": {
       "question": "这些工具是开源的吗？",
-      "answer": "是的，所有 Vibe Engineers 工具都是开源的，并在 GitHub 上提供。我们相信社区协作的力量可以推动软件工程的边界。我们欢迎贡献、反馈和新想法。"
+      "answer": "是的，这些库采用 MIT 许可证。您可以在 GitHub 的 Vibe Engineers 组织中找到我们的公开仓库，欢迎提交问题和拉取请求。"
     }
   },
   "footer": {
@@ -175,18 +231,19 @@
     "toast": {
       "title": "语言已更新",
       "description": "已切换为 {lang}"
-    }
+    },
+    "choose": "选择语言（当前为中文）"
   },
   "privacyPolicy": {
     "title": "隐私政策",
-    "lastUpdated": "最后更新日期：2025年9月21日",
+    "lastUpdated": "最后更新日期：2026年11月24日",
     "sections": [
       {
         "content": "您的隐私对我们很重要。本隐私政策解释了 Vibe Engineers（“我们”或“我们的”）在您使用我们的服务时如何收集、使用和保护您的信息。"
       },
       {
         "title": "我们收集的信息",
-        "content": "我们可能会收集您自愿提供的信息，例如您的姓名、电子邮件地址或其他联系方式。我们还会自动收集使用数据，包括您的 IP 地址、浏览器类型以及您与服务的交互。"
+        "content": "如果您联系我们，我们会收到您主动提供的信息。当您请求网页或文件时，网站托管服务会收到您的 IP 地址和浏览器类型等连接信息。"
       },
       {
         "title": "我们如何使用信息",
@@ -194,11 +251,15 @@
       },
       {
         "title": "信息共享",
-        "content": "我们不会出售您的个人信息。我们可能会与协助我们运营服务的受信任的服务提供商共享信息，或者在法律要求时共享信息。任何第三方都有义务保护您的信息，并且只能用于我们指定的目的。"
+        "content": "我们不会出售您的个人信息。我们可能会与协助运营网站的服务提供商共享信息，或在法律要求时披露信息。外部服务（包括提供模型文件下载的平台）按照各自的隐私政策处理收到的请求。"
       },
       {
-        "title": "Cookie 和跟踪",
-        "content": "我们的服务可能会使用 Cookie 和类似技术来增强您的体验、分析使用情况并提供个性化内容。您可以调整浏览器设置以拒绝 Cookie，但这可能会限制服务的某些功能。"
+        "title": "设备上的演示",
+        "content": "启动浏览器演示或改写句子时，浏览器可能会从 Hugging Face 和 GitHub 下载模型文件。这些服务会接收下载请求，其中包含您的 IP 地址。模型在您的设备上处理输入并生成结果。浏览器可以缓存模型文件，供下次访问时使用。"
+      },
+      {
+        "title": "浏览器偏好设置",
+        "content": "切换网站语言时，浏览器可能会保存语言 Cookie。主题和代码示例的语言偏好保存在浏览器本地。您可以在浏览器的网站数据设置中清除这些偏好和已下载的模型文件。"
       },
       {
         "title": "数据保留",
@@ -220,11 +281,12 @@
         "title": "联系我们",
         "content": "如果您对本隐私政策有任何疑问，请通过 <emailLink>vibe.engineers.team@gmail.com</emailLink> 与我们联系。"
       }
-    ]
+    ],
+    "description": "了解 Vibe Engineers 如何处理网站访问、浏览器偏好设置和设备上的演示。"
   },
   "termsOfService": {
     "title": "服务条款",
-    "lastUpdated": "最后更新日期：2025年9月21日",
+    "lastUpdated": "最后更新日期：2026年11月24日",
     "sections": [
       {
         "content": "欢迎来到 Vibe Engineers。本服务条款（“条款”）管辖您对我们网站、工具和服务（统称为“服务”）的访问和使用。通过访问或使用服务，您同意受本条款的约束。"
@@ -235,7 +297,7 @@
       },
       {
         "title": "知识产权",
-        "content": "除非另有说明，服务中包含的所有材料、特性和功能均归 Vibe Engineers 或我们的许可方所有，并受知识产权法保护。未经我们事先书面同意，您不得复制、分发、修改或创作衍生作品。"
+        "content": "Vibe Engineers 工具库采用 <toolkitLicense>MIT 许可证</toolkitLicense>。浏览器演示还使用了 <webllmLicense>WebLLM</webllmLicense>。您可以按照各自许可证的规定使用、复制、修改和分发开源组件。复制、分发、修改其他材料或据此创作衍生作品，须事先取得权利人的书面同意。"
       },
       {
         "title": "用户义务",
@@ -261,10 +323,13 @@
         "title": "联系我们",
         "content": "如果您对本条款有任何疑问，请通过 <emailLink>vibe.engineers.team@gmail.com</emailLink> 与我们联系。"
       }
-    ]
+    ],
+    "description": "使用 Vibe Engineers 网站和工具的条款，包括开源许可说明。"
   },
   "teamPage": {
     "title": "Vibe 团队",
-    "subtitle": "我们嗨，我们构建，我们分享。"
+    "subtitle": "我们嗨，我们构建，我们分享。",
+    "role": "不走寻常路的 Vibe 工程师",
+    "description": "认识开发 Vibe Engineers 工具包的团队成员。"
   }
 }

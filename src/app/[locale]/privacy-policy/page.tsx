@@ -2,6 +2,9 @@ import Header from '@/components/common/header'
 import Footer from '@/components/common/footer'
 import { getTranslations } from 'next-intl/server'
 import MotionSection from '@/components/common/motion-section'
+import { metadataFor } from '@/lib/page-metadata'
+
+export const generateMetadata = metadataFor('/privacy-policy')
 
 /**
  * Renders the privacy policy page with localized content sections.

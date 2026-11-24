@@ -7,10 +7,15 @@ import { Menu, Github, Languages, FileText, Shield, Users } from 'lucide-react'
 import { FaDiscord } from 'react-icons/fa6'
 import { ThemeToggle } from '@/components/common/theme-toggle'
 import { Button } from '@/components/common/ui/button'
-import { Sheet, SheetContent, SheetTrigger } from '@/components/common/ui/sheet'
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/common/ui/sheet'
 import { navLinks, siteConfig } from '@/lib/content'
 import { ThemedLogo } from '@/components/common/themed-logo'
-import { scrollToSection } from '@/lib/utils'
+import { scrollToTop } from '@/lib/utils'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,6 +30,54 @@ import {
 } from '@/components/common/ui/accordion'
 import { useToast } from '@/hooks/use-toast'
 
+/** Builds language links from the current location when their menu opens. */
+function LanguageMenu() {
+  const t = useTranslations('language')
+  const pathname = usePathname()
+  const { toast } = useToast()
+  const [suffix, setSuffix] = useState({ search: '', hash: '' })
+
+  return (
+    <DropdownMenu
+      onOpenChange={(open) => {
+        if (open) {
+          const { search, hash } = window.location
+          setSuffix({ search, hash })
+        }
+      }}
+    >
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label={t('choose')}>
+          <Languages className="h-5 w-5" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {(['en', 'zh'] as const).map((language) => (
+          <DropdownMenuItem asChild key={language}>
+            <Link
+              href={{ pathname, ...suffix }}
+              locale={language}
+              scroll={false}
+              className="flex items-center"
+              onClick={() =>
+                toast({
+                  title: t('toast.title'),
+                  description: t('toast.description', { lang: t(language) }),
+                })
+              }
+            >
+              <span className="mr-2" aria-hidden="true">
+                {language === 'en' ? '🇺🇸' : '🇨🇳'}
+              </span>
+              {t(language)}
+            </Link>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 /**
  * Displays the site header with navigation, language selection, and theming controls.
  *
@@ -33,8 +86,6 @@ import { useToast } from '@/hooks/use-toast'
 export default function Header() {
   const t = useTranslations()
   const locale = useLocale()
-  const pathname = usePathname()
-  const { toast } = useToast()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
 
   const legalLinks = [
@@ -42,23 +93,6 @@ export default function Header() {
     { href: '/terms-of-service', label: t('legal.terms'), icon: FileText },
     { href: '/privacy-policy', label: t('legal.privacy'), icon: Shield },
   ]
-
-  const languageOptions = [
-    { locale: 'en', label: t('language.en'), icon: '🇺🇸' },
-    { locale: 'zh', label: t('language.zh'), icon: '🇨🇳' },
-  ]
-
-  /**
-   * Shows toast feedback when a user chooses a different language.
-   *
-   * @param lang - The selected language option.
-   */
-  function handleLanguageSwitch(lang: (typeof languageOptions)[number]) {
-    toast({
-      title: t('language.toast.title'),
-      description: t('language.toast.description', { lang: lang.label }),
-    })
-  }
 
   /**
    * Handles closing the mobile menu after navigating to a section.
@@ -68,23 +102,24 @@ export default function Header() {
   function handleMobileNavigationClick(
     event: ReactMouseEvent<HTMLAnchorElement>
   ) {
-    scrollToSection(event)
+    if (!event.currentTarget.hash) scrollToTop(event)
     setIsMenuOpen(false)
   }
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="mx-auto flex h-14 w-full max-w-screen-2xl items-center justify-between px-4">
-        <div className="flex items-center gap-6 md:gap-10">
+        <div className="flex items-center gap-4 lg:gap-10">
           <Link
             href="/"
-            onClick={scrollToSection}
+            onClick={scrollToTop}
+            aria-label={t('siteConfig.name')}
             className="flex items-center space-x-2"
           >
             <ThemedLogo
               darkSrc="/images/dark-theme-logo.webp"
               lightSrc="/images/light-theme-logo.webp"
-              alt="Vibe Engineers Logo"
+              alt=""
               width={40}
               height={40}
               className="h-10 w-10"
@@ -93,16 +128,18 @@ export default function Header() {
               {t('siteConfig.name')}
             </span>
           </Link>
-          <nav className="hidden md:flex items-center gap-8 text-sm">
+          <nav
+            aria-label={t('controls.menu')}
+            className="hidden items-center gap-3 text-sm md:flex lg:gap-8"
+          >
             {navLinks.map((link) => (
-              <Link
+              <a
                 key={link.href}
-                href={link.href}
-                onClick={scrollToSection}
+                href={`/${locale}${link.href}`}
                 className="px-2 text-foreground/60 transition-colors hover:text-foreground/80"
               >
                 {t(`navLinks.${link.key}`)}
-              </Link>
+              </a>
             ))}
             <DropdownMenu>
               <DropdownMenuTrigger className="px-2 text-foreground/60 transition-colors hover:text-foreground/80">
@@ -123,65 +160,46 @@ export default function Header() {
         </div>
 
         <div className="flex items-center gap-4">
-          <nav className="hidden md:flex items-center gap-2">
-            <Link
-              href={siteConfig.links.github}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <Button variant="ghost" size="icon" aria-label="GitHub">
+          <div className="hidden md:flex items-center gap-2">
+            <Button asChild variant="ghost" size="icon">
+              <a
+                href={siteConfig.links.github}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="GitHub"
+              >
                 <Github className="h-5 w-5" />
-              </Button>
-            </Link>
-            <Link
-              href={siteConfig.links.discord}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <Button variant="ghost" size="icon" aria-label="Discord">
+              </a>
+            </Button>
+            <Button asChild variant="ghost" size="icon">
+              <a
+                href={siteConfig.links.discord}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Discord"
+              >
                 <FaDiscord className="h-5 w-5" />
-              </Button>
-            </Link>
+              </a>
+            </Button>
             <ThemeToggle />
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t(`language.${locale}`)}
-                >
-                  <Languages className="h-5 w-5" />
-                  <span className="sr-only">{t(`language.${locale}`)}</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {languageOptions.map((lang) => (
-                  <DropdownMenuItem asChild key={lang.locale}>
-                    <Link
-                      href={pathname}
-                      locale={lang.locale as any}
-                      scroll={false}
-                      className="flex items-center"
-                      onClick={() => handleLanguageSwitch(lang)}
-                    >
-                      <span className="mr-2">{lang.icon}</span>
-                      {lang.label}
-                    </Link>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </nav>
+            <LanguageMenu />
+          </div>
 
           {/* Mobile Menu */}
           <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="md:hidden">
                 <Menu className="h-5 w-5" />
-                <span className="sr-only">Toggle Menu</span>
+                <span className="sr-only">{t('controls.menu')}</span>
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="flex flex-col">
+            <SheetContent
+              side="right"
+              className="flex flex-col"
+              aria-describedby={undefined}
+              closeLabel={t('controls.close')}
+            >
+              <SheetTitle className="sr-only">{t('controls.menu')}</SheetTitle>
               <div className="flex-grow">
                 <Link
                   href="/"
@@ -200,15 +218,15 @@ export default function Header() {
                 </Link>
                 <div className="mt-6 flex flex-col space-y-2">
                   {navLinks.map((link) => (
-                    <Link
+                    <a
                       key={link.href}
-                      href={link.href}
+                      href={`/${locale}${link.href}`}
                       onClick={handleMobileNavigationClick}
                       className="flex items-center gap-2 rounded-md p-2 text-foreground/80 transition-colors hover:bg-accent hover:text-foreground"
                     >
                       <link.icon className="h-4 w-4" />
                       {t(`navLinks.${link.key}`)}
-                    </Link>
+                    </a>
                   ))}
                   <Accordion type="single" collapsible>
                     <AccordionItem value="about-us" className="border-none">
@@ -235,53 +253,28 @@ export default function Header() {
               </div>
 
               <div className="mt-auto flex items-center justify-center gap-2 border-t pt-4">
-                <Link
-                  href={siteConfig.links.github}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <Button variant="ghost" size="icon" aria-label="GitHub">
+                <Button asChild variant="ghost" size="icon">
+                  <a
+                    href={siteConfig.links.github}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="GitHub"
+                  >
                     <Github className="h-5 w-5" />
-                  </Button>
-                </Link>
-                <Link
-                  href={siteConfig.links.discord}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <Button variant="ghost" size="icon" aria-label="Discord">
+                  </a>
+                </Button>
+                <Button asChild variant="ghost" size="icon">
+                  <a
+                    href={siteConfig.links.discord}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="Discord"
+                  >
                     <FaDiscord className="h-5 w-5" />
-                  </Button>
-                </Link>
+                  </a>
+                </Button>
                 <ThemeToggle />
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={t(`language.${locale}`)}
-                    >
-                      <Languages className="h-5 w-5" />
-                      <span className="sr-only">{t(`language.${locale}`)}</span>
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    {languageOptions.map((lang) => (
-                      <DropdownMenuItem asChild key={lang.locale}>
-                        <Link
-                          href={pathname}
-                          locale={lang.locale as any}
-                          scroll={false}
-                          className="flex items-center"
-                          onClick={() => handleLanguageSwitch(lang)}
-                        >
-                          <span className="mr-2">{lang.icon}</span>
-                          {lang.label}
-                        </Link>
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                <LanguageMenu />
               </div>
             </SheetContent>
           </Sheet>

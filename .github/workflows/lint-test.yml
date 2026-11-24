@@ -25,13 +25,16 @@ jobs:
     steps:
       - name: Checkout code
         # Checks out the repository code.
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js (Latest)
         # Sets up NodeJS environment
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ inputs.node-version }}
+          cache: npm
 
       - name: Install Dependencies
         # Installs dependencies
@@ -41,6 +44,9 @@ jobs:
         # Runs lint checks
         run: npm run lint
 
+      - name: Check application and test types
+        run: npm run typecheck
+
   test:
     needs: lint
     name: Run Tests
@@ -49,13 +55,16 @@ jobs:
     steps:
       - name: Checkout code
         # Checks out the repository code
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js ${{ inputs.node-version }}
         # Sets up NodeJS environment
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ inputs.node-version }}
+          cache: npm
 
       - name: Install Dependencies
         # Installs dependencies
@@ -63,13 +72,13 @@ jobs:
 
       - name: Run Tests
         # Runs test cases
-        run: npm run test
+        run: npm test -- --run
 
   trigger-deploy:
     needs: test
     name: Build & Deploy
-    if: ${{ inputs.skip_deploy == false }}
     uses: ./.github/workflows/build-deploy.yml
     secrets: inherit
     with:
       node-version: ${{ inputs.node-version }}
+      skip_deploy: ${{ inputs.skip_deploy }}

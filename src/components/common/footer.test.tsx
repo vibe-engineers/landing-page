@@ -3,8 +3,8 @@ import { describe, expect, test, vi, beforeEach } from 'vitest'
 
 import Footer from '@/components/common/footer'
 
-const { scrollToSectionMock } = vi.hoisted(() => ({
-  scrollToSectionMock: vi.fn(),
+const { scrollToTopMock } = vi.hoisted(() => ({
+  scrollToTopMock: vi.fn(),
 }))
 
 vi.mock('@/components/common/themed-logo', () => ({
@@ -27,7 +27,7 @@ vi.mock('@/lib/utils', async () => {
 
   return {
     ...actual,
-    scrollToSection: scrollToSectionMock,
+    scrollToTop: scrollToTopMock,
   }
 })
 
@@ -35,7 +35,7 @@ vi.mock('@/lib/utils', async () => {
  * Clears the scroll handler mock so each test starts cleanly.
  */
 function resetScrollToSectionMock() {
-  scrollToSectionMock.mockClear()
+  scrollToTopMock.mockClear()
 }
 
 /**
@@ -75,8 +75,14 @@ function rendersNavigationSectionsAndSocialLinks() {
     screen.getByRole('link', { name: 'footer.nav.legal.links.privacy' })
   ).toHaveAttribute('href', '/privacy-policy')
 
-  expect(screen.getByLabelText('GitHub')).toBeInTheDocument()
-  expect(screen.getByLabelText('Discord')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'GitHub' })).toHaveAttribute(
+    'href',
+    'https://github.com/vibe-engineers'
+  )
+  expect(screen.getByRole('link', { name: 'Discord' })).toHaveAttribute(
+    'href',
+    'https://discord.gg/dBW35GBCPZ'
+  )
 
   const year = new Date().getFullYear()
   expect(
@@ -94,7 +100,7 @@ function invokesScrollToSectionWhenBrandLinkIsClicked() {
 
   fireEvent.click(brandLink)
 
-  expect(scrollToSectionMock).toHaveBeenCalledTimes(1)
+  expect(scrollToTopMock).toHaveBeenCalledTimes(1)
 }
 
 describe('Footer', () => {
@@ -106,7 +112,7 @@ describe('Footer', () => {
   )
 
   test(
-    'invokes scrollToSection when brand link is clicked',
+    'invokes scrollToTop when brand link is clicked',
     invokesScrollToSectionWhenBrandLinkIsClicked
   )
 })

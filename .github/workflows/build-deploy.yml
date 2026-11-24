@@ -1,79 +1,104 @@
 name: Build & Deploy
-run-name: Build & Deploy
 
 on:
   workflow_call:
     inputs:
       node-version:
-        description: "Node.js version to use"
         required: true
         type: string
+      skip_deploy:
+        required: true
+        type: boolean
+
+permissions:
+  contents: read
 
 jobs:
   build:
     name: Run Build Process
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout code
-        # Checks out the repository code.
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js ${{ inputs.node-version }}
-        # Sets up NodeJS environment
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ inputs.node-version }}
-
-      - name: Install Dependencies
-        # Install dependencies
-        run: npm ci
-
-      - name: Build Project
-        # Builds project
-        run: npm run build --if-present
-
-      - name: Upload build artifact (dist)
-        # Uploads build output
-        uses: actions/upload-artifact@v4
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Verify exported routes
+        run: |
+          test -s build/index.html
+          test -s build/404.html
+          test -s build/robots.txt
+          test -s build/sitemap.xml
+          test -s build/images/landscape_thumbnail.jpg
+          test -s build/images/landscape_thumbnail-zh.jpg
+          cmp node_modules/@mlc-ai/web-llm/LICENSE build/licenses/webllm.txt
+          for package in vibechecks vibegen viberetry vibetools; do
+            cmp "node_modules/@vibe-engineers/$package/LICENSE" build/licenses/vibe-toolkit.txt
+          done
+          for locale in en zh; do
+            test -s "build/$locale.html"
+            for route in team privacy-policy terms-of-service; do
+              test -s "build/$locale/$route.html"
+            done
+          done
+      - name: Verify homepage fallback in the static preview
+        run: |
+          export PORT=${PORT:-4173}
+          node scripts/preview.mjs --host 127.0.0.1 --quiet &
+          preview_pid=$!
+          trap 'kill "$preview_pid"' EXIT
+          base=http://127.0.0.1:$PORT
+          curl -fsS --retry 5 --retry-connrefused --retry-delay 1 "$base/unknown-page" | cmp - build/en.html
+          curl -fsS "$base/zh/unknown-page/?from=ci" | cmp - build/zh.html
+          curl -fsS "$base/zh/team/" | cmp - build/zh/team.html
+          curl -fsS "$base/robots.txt" | cmp - build/robots.txt
+          curl -fsS "$base/sitemap.xml" | cmp - build/sitemap.xml
+          for asset in /images/missing.webp /_next/static/missing.js; do
+            test "$(curl -sS -o /dev/null -w '%{http_code}' "$base$asset")" = 404
+          done
+      - if: ${{ !inputs.skip_deploy }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ vars.PROJECT_NAME }}
+          name: landing-page
           path: build
+          if-no-files-found: error
           retention-days: 1
 
   deploy:
     needs: build
+    if: ${{ !inputs.skip_deploy }}
     name: Deploy
     runs-on: ubuntu-latest
-
+    concurrency: landing-page-deploy
     steps:
-      - name: Checkout code
-        # Checks out the repository code.
-        uses: actions/checkout@v4
-
-      - name: Set up SSH key
-        # Sets up the SSH key for the server.
-        run: |
-          # Create the .ssh directory if it doesn't exist.
-          mkdir -p ~/.ssh
-          # Write the SSH private key to file.
-          echo "${{ secrets.DEPLOYMENT_SSH_KEY }}" > ~/.ssh/id_rsa
-          chmod 600 ~/.ssh/id_rsa
-          # Add the server to known_hosts to avoid authenticity prompts.
-          ssh-keyscan -H ${{ secrets.DEPLOYMENT_SERVER }} >> ~/.ssh/known_hosts
-
-      - name: Download build artifacts
-        # Downloads dist folder
-        uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: ${{ vars.PROJECT_NAME }}
-          path: ${{ vars.PROJECT_NAME }}
-
-      - name: Deploy files to VPS
-        # Clears existing files and deploy new files
+          name: landing-page
+          path: build
+      - name: Deploy verified static export
+        env:
+          PROJECT_NAME: ${{ vars.PROJECT_NAME }}
+          SSH_KEY: ${{ secrets.DEPLOYMENT_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOYMENT_KNOWN_HOSTS }}
+          SERVER: ${{ secrets.DEPLOYMENT_SERVER }}
+          SSH_USER: ${{ secrets.DEPLOYMENT_SSH_USER }}
         run: |
-          ssh -o StrictHostKeyChecking=no ${{ secrets.DEPLOYMENT_SSH_USER }}@${{ secrets.DEPLOYMENT_SERVER }} \
-            "mkdir -p /var/www/deployments/vibe-engineers/${{ vars.PROJECT_NAME }} && rm -rf /var/www/deployments/vibe-engineers/${{ vars.PROJECT_NAME }}/*"
-
-          scp -o StrictHostKeyChecking=no -r ${{ vars.PROJECT_NAME }}/*  \
-            ${{ secrets.DEPLOYMENT_SSH_USER }}@${{ secrets.DEPLOYMENT_SERVER }}:/var/www/deployments/vibe-engineers/${{ vars.PROJECT_NAME }}/
+          set -euo pipefail
+          [[ "$PROJECT_NAME" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]]
+          : "${SSH_KEY:?}" "${KNOWN_HOSTS:?}" "${SERVER:?}" "${SSH_USER:?}"
+          test -s build/index.html
+          test -s build/en.html
+          test -s build/zh.html
+          install -d -m 700 ~/.ssh
+          umask 077
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_rsa
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          umask 022
+          target="$SSH_USER@$SERVER"
+          directory="/var/www/deployments/vibe-engineers/$PROJECT_NAME"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" "mkdir -p '$directory'"
+          rsync -rt --delay-updates --delete-delay -e 'ssh -o BatchMode=yes -o StrictHostKeyChecking=yes' build/ "$target:$directory/"

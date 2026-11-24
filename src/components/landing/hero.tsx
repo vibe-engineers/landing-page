@@ -3,12 +3,11 @@
 import { Link } from '@/navigation'
 import { Button } from '@/components/common/ui/button'
 import { heroContent } from '@/lib/content'
-import { Zap } from 'lucide-react'
 import { ThemedLogo } from '@/components/common/themed-logo'
-import { scrollToSection } from '@/lib/utils'
 import { ConfettiBackground } from '@/components/landing/confetti'
 import { useTranslations } from 'next-intl'
 import { motion } from 'framer-motion'
+import { useEntranceMotion } from '@/hooks/use-entrance-motion'
 
 /**
  * Renders the animated hero section with branding, messaging, and CTAs.
@@ -18,11 +17,12 @@ import { motion } from 'framer-motion'
 export default function Hero() {
   const t = useTranslations('hero')
   const tSite = useTranslations('siteConfig')
+  const entranceMotion = useEntranceMotion()
 
   const containerVariants = {
-    hidden: { opacity: 0 },
+    still: { opacity: 1, transition: { duration: 0 } },
     visible: {
-      opacity: 1,
+      opacity: [0, 1],
       transition: {
         staggerChildren: 0.1,
       },
@@ -30,10 +30,10 @@ export default function Hero() {
   }
 
   const itemVariants = {
-    hidden: { y: 20, opacity: 0 },
+    still: { y: 0, opacity: 1, transition: { duration: 0 } },
     visible: {
-      y: 0,
-      opacity: 1,
+      y: [20, 0],
+      opacity: [0, 1],
       transition: {
         duration: 0.5,
       },
@@ -64,24 +64,17 @@ export default function Hero() {
         <motion.div
           className="mx-auto flex max-w-4xl flex-col items-center"
           variants={containerVariants}
-          initial="hidden"
-          animate="visible"
+          initial={false}
+          animate={entranceMotion ? 'visible' : 'still'}
         >
           <motion.div variants={itemVariants}>
             <ThemedLogo
               darkSrc="/images/dark-theme-logo.webp"
               lightSrc="/images/light-theme-logo.webp"
-              alt="Vibe Engineers Logo"
+              alt=""
               width={150}
               height={150}
             />
-          </motion.div>
-          <motion.div
-            className="mb-4 inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary"
-            variants={itemVariants}
-          >
-            <Zap className="mr-2 h-4 w-4" />
-            {t('announcement')}
           </motion.div>
           <motion.h1
             className="font-headline text-4xl font-black tracking-tighter sm:text-6xl md:text-8xl"
@@ -96,7 +89,7 @@ export default function Hero() {
             {t('tagline')}
           </motion.p>
           <motion.p
-            className="mx-auto mt-6 max-w-2xl text-lg text-foreground/80 md:text-xl"
+            className="mx-auto mt-6 max-w-2xl text-balance text-lg text-foreground/80 md:text-xl"
             variants={itemVariants}
           >
             {t('subcopy')}
@@ -110,12 +103,7 @@ export default function Hero() {
               size="lg"
               className="motion-safe:hover:scale-105 transition-transform"
             >
-              <Link
-                href={heroContent.primaryCta.href}
-                onClick={scrollToSection}
-              >
-                {t('primaryCta')}
-              </Link>
+              <Link href={heroContent.primaryCta.href}>{t('primaryCta')}</Link>
             </Button>
             <Button
               asChild
@@ -131,12 +119,12 @@ export default function Hero() {
           <motion.div variants={itemVariants}>
             <Link
               href={heroContent.primaryCta.href}
-              onClick={scrollToSection}
+              aria-label={t('primaryCta')}
               className="group mt-10 hidden h-10 w-6 items-start justify-center rounded-full border-2 border-foreground/50 transition-colors hover:border-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:flex"
             >
               <span
                 aria-hidden="true"
-                className="mt-2 h-2 w-1 rounded-full bg-foreground/50 animate-scroll-down transition-colors group-hover:bg-foreground"
+                className="mt-2 h-2 w-1 rounded-full bg-foreground/50 motion-safe:animate-scroll-down transition-colors group-hover:bg-foreground"
               />
             </Link>
           </motion.div>

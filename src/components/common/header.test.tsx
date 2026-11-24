@@ -1,5 +1,6 @@
-import { render, screen } from '@testing-library/react'
-import { expect, test, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, expect, test, vi } from 'vitest'
 
 import Header from '@/components/common/header'
 
@@ -18,12 +19,13 @@ vi.mock('next-themes', () => ({
 }))
 
 vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: (namespace?: string) => (key: string) =>
+    namespace ? `${namespace}.${key}` : key,
   useLocale: () => 'en',
 }))
 
-vi.mock('@/navigation', () => ({
-  Link: (props: any) => <a {...props} />,
+vi.mock('@/navigation', async () => ({
+  Link: (await import('next/link')).default,
   usePathname: () => '/',
 }))
 
@@ -33,24 +35,64 @@ vi.mock('@/hooks/use-toast', () => ({
   }),
 }))
 
+afterEach(() => window.history.replaceState(null, '', '/'))
+
 /**
  * Ensures the header renders navigation links and social actions.
  */
 function rendersHeaderWithNavigationAndThemeToggle() {
   render(<Header />)
 
-  expect(screen.getByAltText('Vibe Engineers Logo')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'siteConfig.name' })).toHaveAttribute(
+    'href',
+    '/'
+  )
   expect(screen.getByText('navLinks.tools')).toBeInTheDocument()
   expect(screen.getByText('navLinks.philosophy')).toBeInTheDocument()
   expect(screen.getByText('navLinks.examples')).toBeInTheDocument()
   expect(screen.getByText('navLinks.faq')).toBeInTheDocument()
-  expect(screen.getByLabelText('GitHub')).toBeInTheDocument()
-  expect(screen.getByLabelText('Discord')).toBeInTheDocument()
-  // The theme toggle button does not have a name, so we can't search it by name
-  // expect(screen.getByRole('button', { name: 'Toggle theme' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'GitHub' })).toHaveAttribute(
+    'href',
+    'https://github.com/vibe-engineers'
+  )
+  expect(screen.getByRole('link', { name: 'Discord' })).toHaveAttribute(
+    'href',
+    'https://discord.gg/dBW35GBCPZ'
+  )
+  expect(
+    screen.getByRole('link', { name: 'navLinks.examples' })
+  ).toHaveAttribute('href', '/en#examples')
 }
 
 test(
   'renders header with navigation and theme toggle',
   rendersHeaderWithNavigationAndThemeToggle
 )
+
+test('names the mobile menu and returns focus to its trigger on Escape', async () => {
+  const user = userEvent.setup()
+  render(<Header />)
+  const trigger = screen.getByRole('button', { name: 'controls.menu' })
+  await user.click(trigger)
+  const menu = await screen.findByRole('dialog', { name: 'controls.menu' })
+  expect(
+    within(menu).getByRole('link', { name: 'navLinks.examples' })
+  ).toHaveAttribute('href', '/en#examples')
+  expect(
+    within(menu).getByRole('button', { name: 'controls.close' })
+  ).toBeInTheDocument()
+  await user.keyboard('{Escape}')
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(trigger).toHaveFocus()
+})
+
+test('keeps repeated query parameters and the linked example in language menu destinations', async () => {
+  const user = userEvent.setup()
+  render(<Header />)
+  window.history.replaceState(null, '', '/?tag=a&tag=b#example-vibegen')
+  await user.click(screen.getByRole('button', { name: 'language.choose' }))
+  const link = screen.getByRole('menuitem', { name: /language.zh/ })
+  const destination = new URL(link.getAttribute('href')!, window.location.href)
+  expect(destination.search).toBe('?tag=a&tag=b')
+  expect(destination.hash).toBe('#example-vibegen')
+})

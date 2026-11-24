@@ -1,21 +1,14 @@
 import type { NextConfig } from 'next'
+import { PHASE_DEVELOPMENT_SERVER } from 'next/constants'
 import createNextIntlPlugin from 'next-intl/plugin'
 
 const withNextIntl = createNextIntlPlugin()
 
-const nextConfig: NextConfig = {
-  /* config options here */
-  distDir: 'build',
-  output: 'export',
-  typescript: {
-    ignoreBuildErrors: true,
-  },
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
-  images: {
-    unoptimized: true,
-  },
+/** Keep the running dev worker chunks separate from the deployable static export. */
+export default function nextConfig(phase: string): NextConfig {
+  return withNextIntl({
+    distDir: phase === PHASE_DEVELOPMENT_SERVER ? '.next-dev' : 'build',
+    output: 'export',
+    images: { unoptimized: true },
+  })
 }
-
-export default withNextIntl(nextConfig)

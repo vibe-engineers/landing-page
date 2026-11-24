@@ -1,8 +1,5 @@
 import {
   Wrench,
-  ShieldCheck,
-  RefreshCw,
-  Sparkles,
   Gamepad2,
   Rocket,
   BrainCircuit,
@@ -11,16 +8,8 @@ import {
   HelpCircle,
 } from 'lucide-react'
 
-export const siteConfig = {
-  url: 'https://vibe-engineers.dev',
-  ogImage: 'https://vibe-engineers.dev/images/landscape_thumbnail.jpg',
-  links: {
-    github: 'https://github.com/vibe-engineers',
-    discord: 'https://discord.gg/dBW35GBCPZ',
-    twitter: '#',
-    email: 'mailto:vibe.engineers.team@gmail.com',
-  },
-}
+import { siteConfig } from './site'
+export { siteConfig } from './site'
 
 export const navLinks = [
   { href: '#tools', key: 'tools', icon: Wrench },
@@ -43,21 +32,34 @@ export const tools = [
     name: 'vibechecks',
     lightImageSrc: '/images/light-theme-vibechecks.webp',
     darkImageSrc: '/images/dark-theme-vibechecks.webp',
-    learnMoreHref: 'https://pypi.org/project/vibechecks/',
+    packageUrls: {
+      Python: 'https://pypi.org/project/vibechecks/',
+      TypeScript: 'https://www.npmjs.com/package/@vibe-engineers/vibechecks',
+    },
   },
   {
     name: 'vibegen',
     lightImageSrc: '/images/light-theme-vibegen.webp',
     darkImageSrc: '/images/dark-theme-vibegen.webp',
-    learnMoreHref: 'https://pypi.org/project/vibegen/',
+    packageUrls: {
+      Python: 'https://pypi.org/project/vibegen/',
+      TypeScript: 'https://www.npmjs.com/package/@vibe-engineers/vibegen',
+    },
   },
   {
     name: 'viberetry',
     lightImageSrc: '/images/light-theme-viberetry.webp',
     darkImageSrc: '/images/dark-theme-viberetry.webp',
-    learnMoreHref: 'https://pypi.org/project/viberetry/',
+    packageUrls: {
+      Python: 'https://pypi.org/project/viberetry/',
+      TypeScript: 'https://www.npmjs.com/package/@vibe-engineers/viberetry',
+    },
   },
-]
+] as const
+
+export type ToolName = (typeof tools)[number]['name']
+export const exampleLanguages = ['Python', 'TypeScript'] as const
+export type ExampleLanguage = (typeof exampleLanguages)[number]
 
 export const philosophyContent = {
   principles: [
@@ -82,71 +84,73 @@ export const philosophyContent = {
 
 export const codeExamples = {
   vibechecks: {
-    label: 'vibechecks',
-    code: `from google import genai
+    Python: `from google import genai
 from vibechecks import VibeCheck
 
-# initialize client
-client = genai.Client(api_key=GEMINI_API_KEY)
+check = VibeCheck(genai.Client(), "gemini-3.1-flash-lite")
+breed = "Whippet"
 
-# wrap it in VibeCheck
-vibecheck = VibeCheck(client, model="gemini-2.0-flash-lite")
+if check(f"{breed} is a sighthound"):
+    print(f"Add {breed} to the sighthound list.")`,
+    TypeScript: `import { GoogleGenAI } from "@google/genai"
+import { VibeCheck } from "@vibe-engineers/vibechecks"
 
-# the example below asks user for a dog breed and checks if it is valid
-user_input = input("Enter a dog breed:")
-if vibecheck(f"{user_input} is a valid dog breed"):
-    print(f"{user_input} is a valid dog breed!")
-else:
-    print(f"{user_input} is not a valid dog breed!")`,
+const check = VibeCheck(new GoogleGenAI({}), "gemini-3.1-flash-lite")
+const breed = "Whippet"
+
+if (await check(\`\${breed} is a sighthound\`)) {
+  console.log(\`Add \${breed} to the sighthound list.\`)
+}`,
   },
   vibegen: {
-    label: 'vibegen',
-    code: `from google import genai
+    Python: `from google import genai
 from vibegen import VibeGen
 
-# initialize client
-client = genai.Client(api_key=GEMINI_API_KEY)
+gen = VibeGen(genai.Client(), "gemini-3.1-flash-lite")
 
-# wrap it in VibeGen
-vibegen = VibeGen(client, model="gemini-2.0-flash-lite")
+@gen
+def antonym(word: str) -> str:
+    """Return a one-word antonym."""
+    ...
 
-@vibegen
-def get_antonym(word: str) -> str:
-    """
-    This function takes a word and returns its antonym.
-    For example, the antonym of 'hot' is 'cold'.
-    """
-    pass
+print(antonym("hot"))`,
+    TypeScript: `import { GoogleGenAI } from "@google/genai"
+import { VibeGen } from "@vibe-engineers/vibegen"
 
-# the example below gets the antonym of a word
-user_input = input("Enter a word:")
-antonym = get_antonym(user_input)
-print(f"The antonym of {user_input} is {antonym}")`,
+const gen = VibeGen(new GoogleGenAI({}), "gemini-3.1-flash-lite")
+
+const antonym = gen(function antonym(_word: string) {}, {
+  signature: "antonym(word: string): string",
+  docstring: "Return a one-word antonym.",
+})
+
+console.log(await antonym("hot"))`,
   },
   viberetry: {
-    label: 'viberetry',
-    code: `from google import genai
+    Python: `from pathlib import Path
+from google import genai
 from viberetry import VibeRetry
 
-# initialize client
-client = genai.Client(api_key=GEMINI_API_KEY)
+retry = VibeRetry(genai.Client(), "gemini-3.1-flash-lite")
 
-# wrap it in VibeRetry
-viberetry = VibeRetry(client, model="gemini-2.0-flash-lite")
+@retry(max_retries=2, remarks="Retry if the report is still being written.")
+def read_report() -> str:
+    return Path("report.txt").read_text(encoding="utf-8")
 
-# the example below simulates a function that always raises an exception
-# to demonstrate the retry mechanism
-@viberetry(max_retries=3, remarks="use exponential backoff")
-def simulate_failure() -> int:
-    """
-    This function raises a simulated exception to demonstrate the retry mechanism.
-    """
-    raise Exception("Simulated exception.")
+print(read_report())`,
+    TypeScript: `import { readFile } from "node:fs/promises"
+import { GoogleGenAI } from "@google/genai"
+import { VibeRetry } from "@vibe-engineers/viberetry"
 
-# this will fail, but the LLM will retry it a few times
-# before finally raising the exception
-simulate_failure()`,
+const retry = VibeRetry(new GoogleGenAI({}), "gemini-3.1-flash-lite")
+
+const readReport = retry(() => readFile("report.txt", "utf8"), {
+  max_retries: 2,
+  remarks: "Retry if the report is still being written.",
+})
+
+console.log(await readReport())`,
   },
-}
+} satisfies Record<ToolName, Record<ExampleLanguage, string>>
 
 export const faqContent = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6']

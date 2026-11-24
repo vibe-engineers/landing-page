@@ -1,9 +1,8 @@
 import { createNavigation } from 'next-intl/navigation'
-import { locales } from './i18n/request'
+import { routing } from './i18n/routing'
 
 /**
  * Provides typed navigation helpers that are aware of the locales supported by the app.
  */
-export const { Link, redirect, usePathname, useRouter } = createNavigation({
-  locales,
-})
+export const { Link, redirect, usePathname, useRouter } =
+  createNavigation(routing)

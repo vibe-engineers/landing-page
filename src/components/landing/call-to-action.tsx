@@ -4,7 +4,6 @@ import { heroContent } from '@/lib/content'
 import { Button } from '../common/ui/button'
 import { Link } from '@/navigation'
 import { ThemedLogo } from '@/components/common/themed-logo'
-import { scrollToSection } from '@/lib/utils'
 import {
   Alert,
   AlertDescription,
@@ -37,7 +36,7 @@ export default function CallToAction() {
           <ThemedLogo
             darkSrc="/images/dark-theme-logo.webp"
             lightSrc="/images/light-theme-logo.webp"
-            alt="Vibe Engineers Logo"
+            alt=""
             width={240}
             height={240}
             className="mt-6"
@@ -49,10 +48,7 @@ export default function CallToAction() {
               size="lg"
               className="motion-safe:hover:scale-105 transition-transform"
             >
-              <Link
-                href={heroContent.primaryCta.href}
-                onClick={scrollToSection}
-              >
+              <Link href={heroContent.primaryCta.href}>
                 {tHero('primaryCta')}
               </Link>
             </Button>

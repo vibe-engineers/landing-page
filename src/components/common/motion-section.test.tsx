@@ -3,6 +3,9 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, test, vi, beforeEach } from 'vitest'
 
 import MotionSection from '@/components/common/motion-section'
+import { useEntranceMotion } from '@/hooks/use-entrance-motion'
+
+vi.mock('@/hooks/use-entrance-motion', () => ({ useEntranceMotion: vi.fn() }))
 
 const { useInViewMock, motionSectionPropsMock } = vi.hoisted(() => ({
   useInViewMock: vi.fn(),
@@ -36,6 +39,7 @@ vi.mock('framer-motion', () => {
 function resetMotionSectionMocks() {
   useInViewMock.mockReset()
   motionSectionPropsMock.mockClear()
+  vi.mocked(useEntranceMotion).mockReturnValue(true)
 }
 
 /**
@@ -55,7 +59,7 @@ function animatesIntoViewWhenTheSectionBecomesVisible() {
   expect(motionSectionPropsMock).toHaveBeenCalledWith(
     expect.objectContaining({
       id: 'features',
-      initial: { opacity: 0, y: 20 },
+      initial: false,
       animate: { opacity: 1, y: 0 },
       transition: { duration: 0.5, delay: 0.3 },
     })
@@ -95,4 +99,17 @@ describe('MotionSection', () => {
     'keeps the section hidden until it is in view',
     keepsTheSectionHiddenUntilItIsInView
   )
+
+  test('shows offscreen content immediately when entrance motion is disabled', () => {
+    vi.mocked(useEntranceMotion).mockReturnValue(false)
+    useInViewMock.mockReturnValue(false)
+    render(<MotionSection>Content</MotionSection>)
+    expect(motionSectionPropsMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        initial: false,
+        animate: { opacity: 1, y: 0 },
+        transition: { duration: 0 },
+      })
+    )
+  })
 })

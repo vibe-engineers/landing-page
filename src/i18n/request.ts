@@ -1,18 +1,17 @@
 import { notFound } from 'next/navigation'
+import { hasLocale } from 'next-intl'
 import { getRequestConfig } from 'next-intl/server'
-
-// Can be imported from a shared config
-export const locales = ['en', 'zh']
+import { routing } from './routing'
 
 /**
  * Configures next-intl to load locale-specific translations and handle unknown locales.
  */
-export default getRequestConfig(async ({ locale }) => {
-  const lng = locale ?? 'en'
-  if (!locales.includes(lng)) notFound()
+export default getRequestConfig(async ({ requestLocale }) => {
+  const locale = (await requestLocale) ?? routing.defaultLocale
+  if (!hasLocale(routing.locales, locale)) notFound()
 
   return {
-    locale: lng,
-    messages: (await import(`../../messages/${lng}.json`)).default,
+    locale,
+    messages: (await import(`../../messages/${locale}.json`)).default,
   }
 })

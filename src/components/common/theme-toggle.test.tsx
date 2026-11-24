@@ -7,9 +7,14 @@ const mockSetTheme = vi.fn()
 
 vi.mock('next-themes', () => ({
   useTheme: () => ({
-    theme: 'light',
+    theme: 'system',
+    resolvedTheme: 'dark',
     setTheme: mockSetTheme,
   }),
+}))
+
+vi.mock('next-intl', () => ({
+  useTranslations: () => () => 'Toggle theme',
 }))
 
 /**
@@ -28,7 +33,7 @@ function rendersToggleButton() {
 function callsSetThemeOnClick() {
   render(<ThemeToggle />)
   fireEvent.click(screen.getByRole('button', { name: 'Toggle theme' }))
-  expect(mockSetTheme).toHaveBeenCalledWith('dark')
+  expect(mockSetTheme).toHaveBeenCalledWith('light')
 }
 
 test('renders toggle button', rendersToggleButton)

@@ -16,8 +16,6 @@ on:
       - ".gitignore"
       - ".prettierignore"
       - ".prettierrc"
-      - "**/*.test.ts"
-      - "**/*.test.js"
   pull_request:
     # Triggers on pull requests to main/development branches.
     branches: ["main", "development"]
@@ -28,8 +26,6 @@ on:
       - ".gitignore"
       - ".prettierignore"
       - ".prettierrc"
-      - "**/*.test.ts"
-      - "**/*.test.js"
   workflow_dispatch:
     # Allows manual triggering of the workflow.
 
@@ -40,5 +36,5 @@ jobs:
     uses: ./.github/workflows/lint-test.yml
     secrets: inherit
     with:
-      node-version: "22.4.1"
-      skip_deploy: ${{ github.event_name == 'pull_request' }} # skip deployment if it's a pull request
+      node-version: "24"
+      skip_deploy: ${{ github.event_name == 'pull_request' || github.ref != 'refs/heads/main' }}

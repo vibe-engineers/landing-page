@@ -2,11 +2,13 @@
 
 import { FC, useRef } from 'react'
 import { motion, useInView } from 'framer-motion'
+import { useEntranceMotion } from '@/hooks/use-entrance-motion'
 
 interface MotionSectionProps {
   children: React.ReactNode
   delay?: number
   id?: string
+  className?: string
 }
 
 /**
@@ -19,17 +21,23 @@ const MotionSection: FC<MotionSectionProps> = ({
   children,
   delay = 0.15,
   id,
+  className,
 }) => {
   const ref = useRef(null)
   const isInView = useInView(ref, { once: true })
+  const entranceMotion = useEntranceMotion()
+  const visible = !entranceMotion || isInView
 
   return (
     <motion.section
       id={id}
+      className={className}
       ref={ref}
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: isInView ? 1 : 0, y: isInView ? 0 : 20 }}
-      transition={{ duration: 0.5, delay }}
+      initial={false}
+      animate={{ opacity: visible ? 1 : 0, y: visible ? 0 : 20 }}
+      transition={
+        entranceMotion && isInView ? { duration: 0.5, delay } : { duration: 0 }
+      }
     >
       {children}
     </motion.section>

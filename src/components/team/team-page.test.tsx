@@ -49,10 +49,11 @@ import { teamMembers } from '@/lib/team'
  * Verifies all team members render with their details.
  */
 function rendersAllTeamMembersWithTheirRoles() {
-  render(<TeamPage title="Our Team" subtitle="Meet the crew" />)
+  render(<TeamPage title="Our Team" subtitle="Meet the crew" role="工程师" />)
 
   const cards = screen.getAllByTestId('team-card')
   expect(cards).toHaveLength(teamMembers.length)
+  expect(screen.getAllByText('工程师')).toHaveLength(teamMembers.length)
 
   teamMembers.forEach((member) => {
     expect(screen.getByText(member.name)).toBeInTheDocument()
@@ -66,7 +67,7 @@ function rendersAllTeamMembersWithTheirRoles() {
  * Confirms mouse interactions do not toggle the portrait state.
  */
 function ignoresNonTouchPointerInteractions() {
-  render(<TeamPage title="Our Team" subtitle="Meet the crew" />)
+  render(<TeamPage title="Our Team" subtitle="Meet the crew" role="Engineer" />)
 
   const [firstCard] = screen.getAllByTestId('team-card')
   const images = firstCard.querySelectorAll('img')
