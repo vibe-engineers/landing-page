@@ -3,9 +3,16 @@
 import { Link } from '@/navigation'
 import { Button } from '@/components/common/ui/button'
 import { heroContent } from '@/lib/content'
-import { ThemedLogo } from '@/components/common/themed-logo'
+import { useCallback, useMemo, useState } from 'react'
+import {
+  descriptionHistoryLimit,
+  type DemoLocale,
+  type DescriptionRequest,
+} from '@/lib/demo/protocol'
 import { ConfettiBackground } from '@/components/landing/confetti'
-import { useTranslations } from 'next-intl'
+import { HeroDescription } from './hero-description'
+import { HeroLogo } from './hero-logo'
+import { useLocale, useTranslations } from 'next-intl'
 import { motion } from 'framer-motion'
 import { useEntranceMotion } from '@/hooks/use-entrance-motion'
 
@@ -15,9 +22,39 @@ import { useEntranceMotion } from '@/hooks/use-entrance-motion'
  * @returns The hero section occupying the top of the landing page.
  */
 export default function Hero() {
+  const locale = useLocale() === 'zh' ? 'zh' : 'en'
+  return <LocalizedHero key={locale} locale={locale} />
+}
+
+/** The logo and the passive rotation both rewrite the paragraph currently on screen. */
+function LocalizedHero({ locale }: { locale: DemoLocale }) {
+  const [intro, setIntro] = useState({
+    recent: [] as string[],
+    fromLogo: false,
+  })
   const t = useTranslations('hero')
   const tSite = useTranslations('siteConfig')
   const entranceMotion = useEntranceMotion()
+  const original = t('subcopy')
+  const request = useMemo<DescriptionRequest>(
+    () => ({
+      kind: 'description',
+      locale,
+      input: original,
+      ...(intro.recent.length > 0 && { recent: intro.recent }),
+    }),
+    [locale, original, intro.recent]
+  )
+  const rememberLine = useCallback((text: string, fromLogo: boolean) => {
+    setIntro((current) =>
+      current.recent[0] === text
+        ? current
+        : {
+            recent: [text, ...current.recent].slice(0, descriptionHistoryLimit),
+            fromLogo,
+          }
+    )
+  }, [])
 
   const containerVariants = {
     still: { opacity: 1, transition: { duration: 0 } },
@@ -44,7 +81,7 @@ export default function Hero() {
     <section
       id="hero"
       className="
-        relative flex
+        relative flex scroll-mt-16
         min-h-[calc(100vh-56px)]
         supports-[height:100dvh]:min-h-[calc(100dvh-56px)]
         flex-col items-center justify-center
@@ -67,14 +104,8 @@ export default function Hero() {
           initial={false}
           animate={entranceMotion ? 'visible' : 'still'}
         >
-          <motion.div variants={itemVariants}>
-            <ThemedLogo
-              darkSrc="/images/dark-theme-logo.webp"
-              lightSrc="/images/light-theme-logo.webp"
-              alt=""
-              width={150}
-              height={150}
-            />
+          <motion.div className="relative z-10" variants={itemVariants}>
+            <HeroLogo request={request} />
           </motion.div>
           <motion.h1
             className="font-headline text-4xl font-black tracking-tighter sm:text-6xl md:text-8xl"
@@ -88,20 +119,21 @@ export default function Hero() {
           >
             {t('tagline')}
           </motion.p>
-          <motion.p
-            className="mx-auto mt-6 max-w-2xl text-balance text-lg text-foreground/80 md:text-xl"
-            variants={itemVariants}
-          >
-            {t('subcopy')}
-          </motion.p>
+          <motion.div className="mt-6 w-full max-w-2xl" variants={itemVariants}>
+            <HeroDescription
+              request={request}
+              fromLogo={intro.fromLogo}
+              onLineChange={rememberLine}
+            />
+          </motion.div>
           <motion.div
-            className="mt-10 flex flex-wrap justify-center gap-4"
+            className="mt-2 flex w-full flex-wrap justify-center gap-2.5 sm:mt-3 sm:gap-4"
             variants={itemVariants}
           >
             <Button
               asChild
               size="lg"
-              className="motion-safe:hover:scale-105 transition-transform"
+              className="w-full max-w-56 px-4 transition-transform motion-safe:hover:scale-105 min-[375px]:w-auto sm:px-8"
             >
               <Link href={heroContent.primaryCta.href}>{t('primaryCta')}</Link>
             </Button>
@@ -109,7 +141,7 @@ export default function Hero() {
               asChild
               size="lg"
               variant="outline"
-              className="motion-safe:hover:scale-105 transition-transform"
+              className="w-full max-w-56 px-4 transition-transform motion-safe:hover:scale-105 min-[375px]:w-auto sm:px-8"
             >
               <Link href={heroContent.secondaryCta.href}>
                 {t('secondaryCta')}

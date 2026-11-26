@@ -47,10 +47,17 @@ function rendersHeaderWithNavigationAndThemeToggle() {
     'href',
     '/'
   )
-  expect(screen.getByText('navLinks.tools')).toBeInTheDocument()
-  expect(screen.getByText('navLinks.philosophy')).toBeInTheDocument()
-  expect(screen.getByText('navLinks.examples')).toBeInTheDocument()
-  expect(screen.getByText('navLinks.faq')).toBeInTheDocument()
+  const nav = screen.getByRole('navigation', { name: 'controls.menu' })
+  expect(
+    within(nav)
+      .getAllByRole('link')
+      .map((link) => link.textContent)
+  ).toEqual([
+    'navLinks.tools',
+    'navLinks.examples',
+    'navLinks.philosophy',
+    'navLinks.faq',
+  ])
   expect(screen.getByRole('link', { name: 'GitHub' })).toHaveAttribute(
     'href',
     'https://github.com/vibe-engineers'

@@ -1,9 +1,14 @@
 import { render, screen } from '@testing-library/react'
+import type { ComponentProps } from 'react'
 import { describe, expect, test, vi, beforeEach } from 'vitest'
 
-const motionSectionMock = vi.fn(({ children }: any) => (
-  <section data-testid="motion-section">{children}</section>
-))
+const motionSectionMock = vi.fn(
+  ({ children, className }: ComponentProps<'section'>) => (
+    <section data-testid="motion-section" className={className}>
+      {children}
+    </section>
+  )
+)
 
 vi.mock('@/components/common/header', () => ({
   default: () => <div data-testid="header">Header</div>,
@@ -38,7 +43,7 @@ vi.mock('@/components/landing/call-to-action', () => ({
 }))
 
 vi.mock('@/components/common/motion-section', () => ({
-  default: (props: any) => motionSectionMock(props),
+  default: (props: ComponentProps<'section'>) => motionSectionMock(props),
 }))
 
 import Home, { generateStaticParams } from '@/app/[locale]/page'
@@ -66,14 +71,12 @@ function rendersAllLandingPageSections() {
   expect(screen.getByTestId('header')).toBeInTheDocument()
   expect(screen.getByTestId('footer')).toBeInTheDocument()
 
-  expect(screen.getByTestId('hero')).toBeInTheDocument()
-  expect(screen.getByTestId('tools-grid')).toBeInTheDocument()
-  expect(screen.getByTestId('philosophy')).toBeInTheDocument()
-  expect(screen.getByTestId('code-examples')).toBeInTheDocument()
-  expect(screen.getByTestId('faq')).toBeInTheDocument()
-  expect(screen.getByTestId('cta')).toBeInTheDocument()
-
-  expect(screen.getAllByTestId('motion-section')).toHaveLength(6)
+  const sections = screen.getAllByTestId('motion-section')
+  expect(
+    sections.map((section) =>
+      section.firstElementChild?.getAttribute('data-testid')
+    )
+  ).toEqual(['hero', 'tools-grid', 'code-examples', 'philosophy', 'faq', 'cta'])
   expect(motionSectionMock).toHaveBeenCalledTimes(6)
 }
 
@@ -86,4 +89,9 @@ describe('Home page', () => {
   )
 
   test('renders all landing page sections', rendersAllLandingPageSections)
+
+  test('sizes the FAQ wrapper independently of the open answer', () => {
+    render(<Home />)
+    expect(screen.getByTestId('faq').parentElement).toHaveClass('w-full')
+  })
 })

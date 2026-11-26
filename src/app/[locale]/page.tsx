@@ -1,8 +1,8 @@
 import Header from '@/components/common/header'
 import Hero from '@/components/landing/hero'
 import ToolsGrid from '@/components/landing/tools-grid'
-import Philosophy from '@/components/landing/philosophy'
 import CodeExamples from '@/components/landing/code-examples'
+import Philosophy from '@/components/landing/philosophy'
 import CallToAction from '@/components/landing/call-to-action'
 import FAQ from '@/components/landing/faq'
 import Footer from '@/components/common/footer'
@@ -38,13 +38,13 @@ export default function Home() {
           <MotionSection>
             <ToolsGrid />
           </MotionSection>
-          <MotionSection>
-            <Philosophy />
-          </MotionSection>
           <MotionSection className="w-full min-w-0">
             <CodeExamples />
           </MotionSection>
           <MotionSection>
+            <Philosophy />
+          </MotionSection>
+          <MotionSection className="w-full min-w-0">
             <FAQ />
           </MotionSection>
           <MotionSection>

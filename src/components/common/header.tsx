@@ -107,7 +107,7 @@ export default function Header() {
   }
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background">
       <div className="mx-auto flex h-14 w-full max-w-screen-2xl items-center justify-between px-4">
         <div className="flex items-center gap-4 lg:gap-10">
           <Link
@@ -136,13 +136,13 @@ export default function Header() {
               <a
                 key={link.href}
                 href={`/${locale}${link.href}`}
-                className="px-2 text-foreground/60 transition-colors hover:text-foreground/80"
+                className="px-2 text-muted-foreground transition-colors hover:text-foreground"
               >
                 {t(`navLinks.${link.key}`)}
               </a>
             ))}
             <DropdownMenu>
-              <DropdownMenuTrigger className="px-2 text-foreground/60 transition-colors hover:text-foreground/80">
+              <DropdownMenuTrigger className="px-2 text-muted-foreground transition-colors hover:text-foreground">
                 {t('legal.title')}
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start">
@@ -195,34 +195,37 @@ export default function Header() {
             </SheetTrigger>
             <SheetContent
               side="right"
-              className="flex flex-col"
+              className="flex w-[85%] flex-col gap-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] supports-[height:100dvh]:h-dvh"
               aria-describedby={undefined}
               closeLabel={t('controls.close')}
             >
               <SheetTitle className="sr-only">{t('controls.menu')}</SheetTitle>
-              <div className="flex-grow">
-                <Link
-                  href="/"
-                  onClick={handleMobileNavigationClick}
-                  className="flex items-center space-x-2"
-                >
-                  <ThemedLogo
-                    darkSrc="/images/dark-theme-logo.webp"
-                    lightSrc="/images/light-theme-logo.webp"
-                    alt="Vibe Engineers Logo"
-                    width={40}
-                    height={40}
-                    className="h-10 w-10"
-                  />
-                  <span className="font-bold">{t('siteConfig.name')}</span>
-                </Link>
-                <div className="mt-6 flex flex-col space-y-2">
+              <Link
+                href="/"
+                onClick={handleMobileNavigationClick}
+                className="flex min-h-11 w-fit shrink-0 items-center space-x-2 pr-10"
+              >
+                <ThemedLogo
+                  darkSrc="/images/dark-theme-logo.webp"
+                  lightSrc="/images/light-theme-logo.webp"
+                  alt=""
+                  width={40}
+                  height={40}
+                  className="h-10 w-10"
+                />
+                <span className="font-bold">{t('siteConfig.name')}</span>
+              </Link>
+              <nav
+                aria-label={t('controls.menu')}
+                className="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 py-1"
+              >
+                <div className="flex flex-col gap-1">
                   {navLinks.map((link) => (
                     <a
                       key={link.href}
                       href={`/${locale}${link.href}`}
                       onClick={handleMobileNavigationClick}
-                      className="flex items-center gap-2 rounded-md p-2 text-foreground/80 transition-colors hover:bg-accent hover:text-foreground"
+                      className="flex min-h-11 items-center gap-2 rounded-md p-2 text-foreground/80 transition-colors hover:bg-accent hover:text-foreground"
                     >
                       <link.icon className="h-4 w-4" />
                       {t(`navLinks.${link.key}`)}
@@ -230,16 +233,17 @@ export default function Header() {
                   ))}
                   <Accordion type="single" collapsible>
                     <AccordionItem value="about-us" className="border-none">
-                      <AccordionTrigger className="flex items-center gap-2 rounded-md p-2 text-foreground/80 transition-colors hover:bg-accent hover:text-foreground [&[data-state=open]>svg]:rotate-180">
+                      <AccordionTrigger className="flex min-h-11 items-center gap-2 rounded-md p-2 text-foreground/80 transition-colors hover:bg-accent hover:text-foreground [&[data-state=open]>svg]:rotate-180">
                         {t('legal.title')}
                       </AccordionTrigger>
                       <AccordionContent className="pb-0">
-                        <div className="mt-2 flex flex-col space-y-2 pl-4">
+                        <div className="mt-1 flex flex-col gap-1 pl-4">
                           {legalLinks.map((item) => (
                             <Link
                               key={item.href}
                               href={item.href}
-                              className="flex items-center gap-2 rounded-md p-2 text-foreground/80 transition-colors hover:bg-accent hover:text-foreground"
+                              onClick={() => setIsMenuOpen(false)}
+                              className="flex min-h-11 items-center gap-2 rounded-md p-2 text-foreground/80 transition-colors hover:bg-accent hover:text-foreground"
                             >
                               <item.icon className="h-4 w-4" />
                               {item.label}
@@ -250,9 +254,9 @@ export default function Header() {
                     </AccordionItem>
                   </Accordion>
                 </div>
-              </div>
+              </nav>
 
-              <div className="mt-auto flex items-center justify-center gap-2 border-t pt-4">
+              <div className="flex shrink-0 items-center justify-center gap-1 border-t pt-3 [&>a]:size-11 [&>button]:size-11">
                 <Button asChild variant="ghost" size="icon">
                   <a
                     href={siteConfig.links.github}

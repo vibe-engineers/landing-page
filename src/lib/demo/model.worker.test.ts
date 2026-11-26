@@ -43,6 +43,10 @@ it.each(['gpu', 'cache'])(
 )
 
 it('loads on demand, reports progress and reuses the prepared engine for queued requests', async () => {
+  const announcements = { postMessage: vi.fn(), close: vi.fn() }
+  vi.stubGlobal('BroadcastChannel', function () {
+    return announcements
+  })
   const engine = {
     getGPUVendor: async () => 'test',
     chat: {
@@ -84,9 +88,14 @@ it('loads on demand, reports progress and reuses the prepared engine for queued 
   )
   expect(loadModel).toHaveBeenCalledTimes(1)
   expect(loadModel.mock.calls[0][0]).toBe(modelId)
+  expect(announcements.postMessage).toHaveBeenCalledExactlyOnceWith(modelId)
+  expect(announcements.close).toHaveBeenCalledOnce()
 })
 
 it('retries initialization after a load failure and distinguishes inference errors', async () => {
+  vi.stubGlobal('BroadcastChannel', function () {
+    throw new Error('Messaging blocked')
+  })
   loadModel
     .mockRejectedValueOnce(new Error('download interrupted'))
     .mockResolvedValueOnce({
@@ -108,4 +117,49 @@ it('retries initialization after a load failure and distinguishes inference erro
       { type: 'error', stage: 'run' },
     ])
   )
+})
+
+it('cannot fill an evicted model cache during passive startup, but manual loading can', async () => {
+  const download = vi.fn(async () => {})
+  const cachePrototype = { add: download }
+  vi.stubGlobal('Cache', { prototype: cachePrototype })
+  loadModel.mockImplementation(async () => {
+    await cachePrototype.add()
+    throw new Error('Simulated cache miss')
+  })
+  scope.dispatchEvent(
+    new MessageEvent('message', {
+      data: {
+        kind: 'description',
+        locale: 'en',
+        input:
+          'Let AI check conditions, fill in functions, and decide when to retry in Python or TypeScript.',
+      },
+    })
+  )
+  await vi.waitFor(() =>
+    expect(replies).toContainEqual({ type: 'error', stage: 'load' })
+  )
+  expect(download).not.toHaveBeenCalled()
+  const rewrite = { kind: 'description', locale: 'en', input: 'Rewrite this.' }
+  scope.dispatchEvent(
+    new MessageEvent('message', {
+      data: { ...rewrite, modelAccess: 'cache-only' },
+    })
+  )
+  await vi.waitFor(() => expect(replies).toHaveLength(2))
+  expect(download).not.toHaveBeenCalled()
+  scope.dispatchEvent(
+    new MessageEvent('message', {
+      data: { ...request, modelAccess: 'cache-only' },
+    })
+  )
+  await vi.waitFor(() => expect(replies).toHaveLength(3))
+  expect(download).not.toHaveBeenCalled()
+  scope.dispatchEvent(
+    new MessageEvent('message', {
+      data: { ...rewrite, modelAccess: 'allow-download' },
+    })
+  )
+  await vi.waitFor(() => expect(download).toHaveBeenCalledOnce())
 })

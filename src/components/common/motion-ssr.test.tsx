@@ -22,6 +22,7 @@ test('exports readable home and team content before browser scripts run', () => 
     </NextIntlClientProvider>
   )
   expect(html).toContain(en.hero.tagline)
+  expect(html).toContain(en.hero.subcopy)
   expect(html).toContain('The Vibe Crew')
   expect(html).not.toMatch(/style="[^"]*\bopacity:\s*0(?:;|")/)
 })

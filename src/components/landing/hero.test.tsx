@@ -4,6 +4,7 @@ import { expect, test, vi } from 'vitest'
 import Hero from '@/components/landing/hero'
 
 vi.mock('next-intl', () => ({
+  useLocale: () => 'en',
   useTranslations: (namespace: string) => (key: string) =>
     `${namespace}.${key}`,
 }))

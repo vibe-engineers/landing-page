@@ -1,0 +1,249 @@
+'use client'
+
+import { Sparkles } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { useEffect, useId, useRef, useState } from 'react'
+import { ThemedLogo } from '@/components/common/themed-logo'
+import { useVisibleMotion } from '@/hooks/use-visible-motion'
+import type { DescriptionRequest } from '@/lib/demo/protocol'
+import { useLocalDemos } from './local-demo-provider'
+
+/** Start each idle wiggle 4–7 seconds after the previous one began. */
+function nextWiggleDelayMs() {
+  return 4_000 + Math.round(Math.random() * 3_000)
+}
+
+type HeroLogoProps = {
+  request: DescriptionRequest
+}
+
+const artwork = (
+  <ThemedLogo
+    darkSrc="/images/dark-theme-logo.webp"
+    lightSrc="/images/light-theme-logo.webp"
+    alt=""
+    width={150}
+    height={150}
+    className="hero-logo-art"
+  />
+)
+
+/** Keep the original artwork until this device can offer a rewrite. */
+export function HeroLogo(props: HeroLogoProps) {
+  const demo = useLocalDemos()
+  const active = demo && 'kind' in demo.state && demo.state.kind === 'hero'
+  return (
+    <div className="hero-logo-stage">
+      {demo &&
+      demo.modelCache !== 'checking' &&
+      (demo.online || demo.modelCache === 'ready' || active) ? (
+        <RewriteLogo {...props} demo={demo} active={Boolean(active)} />
+      ) : (
+        artwork
+      )}
+    </div>
+  )
+}
+
+/** Opening the invitation never authorizes a model download. */
+function RewriteLogo({
+  request,
+  demo,
+  active,
+}: HeroLogoProps & {
+  demo: NonNullable<ReturnType<typeof useLocalDemos>>
+  active: boolean
+}) {
+  const t = useTranslations('hero.logo')
+  const panelId = useId()
+  const statusId = `${panelId}-status`
+  const controls = useRef<HTMLDivElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const pointerInside = useRef(false)
+  const hasWiggled = useRef(false)
+  const [invitation, setInvitation] = useState<'closed' | 'preview' | 'pinned'>(
+    'closed'
+  )
+  const [nudging, setNudging] = useState(false)
+  const visible = useVisibleMotion(trigger)
+  const open = invitation !== 'closed'
+  const { state } = demo
+  const occupied =
+    'kind' in state && state.kind !== 'hero' && state.kind !== 'description'
+  const idle = visible && !open && !active && !occupied
+  const run = demo.runs.description
+  const last = run?.request.locale === request.locale ? run : undefined
+  const result = last?.result
+  const declined = result?.kind === 'description' && result.value === null
+  const progress =
+    active && state.phase === 'loading' && state.progress > 0
+      ? Math.round(state.progress * 100)
+      : null
+
+  /** Hover and focus can reveal the action without unpinning a tapped invitation. */
+  function preview() {
+    setInvitation((current) => (current === 'closed' ? 'preview' : current))
+  }
+
+  /** The logo and its callout are the same action for mouse, touch and keyboard. */
+  function toggleRewrite() {
+    setInvitation('pinned')
+    if (active) return demo.stop()
+    if (occupied) return
+    demo.run({
+      ...request,
+      modelAccess:
+        demo.modelCache === 'ready' ? 'cache-only' : 'allow-download',
+    })
+  }
+
+  useEffect(() => {
+    if (!idle) {
+      if (open) hasWiggled.current = true
+      setNudging(false)
+      return
+    }
+    let timer: number
+    /** Measure the next interval from the start of this shake. */
+    function wiggle() {
+      hasWiggled.current = true
+      setNudging(true)
+      timer = window.setTimeout(wiggle, nextWiggleDelayMs())
+    }
+    // Let the hero finish its entrance before the first shake.
+    timer = window.setTimeout(
+      wiggle,
+      hasWiggled.current ? nextWiggleDelayMs() : 650
+    )
+    return () => window.clearTimeout(timer)
+  }, [idle, open])
+
+  useEffect(() => {
+    if (!open) return
+    const dismissWithEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (controls.current?.contains(document.activeElement))
+        trigger.current?.focus({ preventScroll: true })
+      setInvitation('closed')
+    }
+    const dismissOutside = (event: PointerEvent) => {
+      if (!active && !controls.current?.contains(event.target as Node))
+        setInvitation('closed')
+    }
+    document.addEventListener('keydown', dismissWithEscape)
+    document.addEventListener('pointerdown', dismissOutside)
+    return () => {
+      document.removeEventListener('keydown', dismissWithEscape)
+      document.removeEventListener('pointerdown', dismissOutside)
+    }
+  }, [open, active])
+
+  let label = t('invite')
+  let announcement = ''
+  if (active) {
+    const writing = state.phase === 'running'
+    label = t('halt')
+    announcement = t(writing ? 'writing' : 'preparing')
+  } else if (occupied) {
+    label = t('occupied')
+  } else if (last?.error || declined) {
+    announcement = t('retry')
+    if (last?.error === 'cancelled') announcement = t('stopped')
+    if (last?.error === 'load') announcement = t('loadFailed')
+    if (invitation === 'pinned' && last?.error !== 'cancelled')
+      label = announcement
+  } else if (result?.kind === 'description' && result.value) {
+    announcement = t('updated', { line: result.value })
+  }
+
+  return (
+    <div
+      ref={controls}
+      className="hero-vibe-controls"
+      onPointerEnter={(event) => {
+        if (event.pointerType === 'touch') return
+        pointerInside.current = true
+        preview()
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === 'touch') return
+        pointerInside.current = false
+        if (!event.currentTarget.contains(document.activeElement))
+          setInvitation((current) =>
+            current === 'preview' ? 'closed' : current
+          )
+      }}
+      onBlur={(event) => {
+        if (!active && !event.currentTarget.contains(event.relatedTarget))
+          setInvitation((current) =>
+            current !== 'closed' && pointerInside.current ? 'preview' : 'closed'
+          )
+      }}
+    >
+      <button
+        type="button"
+        ref={trigger}
+        id="hero-vibe-logo"
+        className="hero-vibe-trigger"
+        aria-label={active ? `${t('hint')} · ${t('halt')}` : t('options')}
+        aria-describedby={active ? statusId : undefined}
+        aria-controls={panelId}
+        aria-expanded={open}
+        data-nudge={idle && nudging}
+        onAnimationEnd={(event) => {
+          if (event.animationName === 'hero-logo-wiggle') setNudging(false)
+        }}
+        onFocus={preview}
+        onClick={toggleRewrite}
+      >
+        {artwork}
+        <span className="hero-vibe-hint">
+          <Sparkles size={12} aria-hidden="true" />
+          {t('hint')}
+        </span>
+      </button>
+      <div className="hero-vibe-panel" id={panelId} hidden={!open}>
+        <div className="hero-vibe-note">
+          <button
+            type="button"
+            className="block min-h-11 w-full rounded-[inherit] px-3 py-1.5"
+            aria-controls="hero-intro"
+            aria-describedby={active ? statusId : undefined}
+            disabled={occupied}
+            onMouseDown={(event) => {
+              if (
+                event.button !== 0 ||
+                !controls.current?.contains(document.activeElement)
+              )
+                return
+              // Safari can blur the logo before delivering a tap to this disclosure.
+              event.preventDefault()
+              event.currentTarget.focus({ preventScroll: true })
+            }}
+            onClick={toggleRewrite}
+          >
+            <span className="block text-[0.8125rem] font-semibold leading-5 text-primary">
+              {label}
+            </span>{' '}
+            {occupied && (
+              <span className="block text-xs leading-4 text-muted-foreground">
+                {t('wait')}
+              </span>
+            )}
+          </button>
+          {progress !== null && (
+            <progress
+              className="hero-vibe-progress"
+              aria-label={t('progress')}
+              value={progress}
+              max={100}
+            />
+          )}
+        </div>
+      </div>
+      <span id={statusId} role="status" className="sr-only">
+        {announcement}
+      </span>
+    </div>
+  )
+}

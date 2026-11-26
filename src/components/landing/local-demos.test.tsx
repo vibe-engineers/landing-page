@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, expect, test, vi } from 'vitest'
@@ -9,12 +9,19 @@ import Philosophy from './philosophy'
 import { LocalDemoProvider } from './local-demo-provider'
 import type { WorkerReply } from '@/lib/demo/protocol'
 
-const canRun = vi.hoisted(() => vi.fn())
-vi.mock('@/lib/demo/capability', () => ({ canRunLocalDemo: canRun }))
+const { canRun, cached } = vi.hoisted(() => ({
+  canRun: vi.fn(),
+  cached: vi.fn(),
+}))
+vi.mock('@/lib/demo/capability', () => ({
+  canRunLocalDemo: canRun,
+  hasCachedModel: cached,
+}))
 
 /** Exercises the real UI and session with a controllable worker boundary. */
-function setup(eligible: boolean, locale: 'en' | 'zh' = 'en') {
+function setup(eligible: boolean, locale: 'en' | 'zh' = 'en', warm = false) {
   canRun.mockResolvedValue(eligible)
+  cached.mockResolvedValue(warm)
   const worker = {
     postMessage: vi.fn(),
     terminate: vi.fn(),
@@ -45,6 +52,7 @@ function setup(eligible: boolean, locale: 'en' | 'zh' = 'en') {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
   localStorage.clear()
   window.history.replaceState(null, '', '/')
 })
@@ -54,12 +62,11 @@ test('ineligible visitors get the original quote and both copyable examples with
   await user.click(screen.getByRole('radio', { name: 'TypeScript' }))
   expect(screen.getByRole('button', { name: 'Copy code' })).toBeVisible()
   expect(screen.queryByRole('radio', { name: 'Browser demo' })).toBeNull()
-  expect(screen.queryByRole('button', { name: 'Remix this line' })).toBeNull()
   expect(screen.getByRole('blockquote')).toHaveTextContent(en.philosophy.quote)
   expect(makeWorker).not.toHaveBeenCalled()
 })
 
-test('runs an edited statement, reuses the model for the quote, and restores the original attribution', async () => {
+test('runs an edited statement and reuses the warm model for another example', async () => {
   const { user, makeWorker, emit, worker } = setup(true)
   await user.click(await screen.findByRole('radio', { name: 'Browser demo' }))
   const field = screen.getByRole('textbox', { name: 'Statement' })
@@ -78,43 +85,26 @@ test('runs an edited statement, reuses the model for the quote, and restores the
   await emit({ type: 'ready' })
   await emit({ type: 'result', result: { kind: 'vibechecks', value: true } })
   expect(screen.getByText('true', { exact: true })).toBeVisible()
-  await user.click(screen.getByRole('button', { name: 'Remix this line' }))
+  await user.click(screen.getByRole('tab', { name: 'vibegen' }))
+  await user.click(screen.getByRole('button', { name: 'Run example' }))
   expect(worker.postMessage).toHaveBeenLastCalledWith({
-    kind: 'remix',
-    input: en.philosophy.quote,
+    kind: 'vibegen',
+    input: 'hot',
     locale: 'en',
+    modelAccess: 'cache-only',
   })
-  await emit({
-    type: 'result',
-    result: { kind: 'remix', value: 'Give your code room to play.' },
-  })
-  expect(screen.getByRole('blockquote')).toHaveTextContent(
-    'Give your code room to play.'
-  )
-  expect(screen.queryByText(/The Vibe Crew/)).toBeNull()
-  await user.click(screen.getByRole('button', { name: 'Restore original' }))
-  expect(screen.getByRole('blockquote')).toHaveTextContent(en.philosophy.quote)
-  expect(screen.getByText(/The Vibe Crew/)).toBeVisible()
+  await emit({ type: 'result', result: { kind: 'vibegen', value: 'cold' } })
+  expect(screen.getByText('cold', { exact: true })).toBeVisible()
   expect(makeWorker).toHaveBeenCalledTimes(1)
 })
 
-test('a first remix discloses the download, supports stopping, and can retry after failure', async () => {
-  const { user, worker, makeWorker, emit } = setup(true)
-  await user.click(
-    await screen.findByRole('button', { name: 'Remix this line' })
-  )
-  expect(screen.getByText(/900 MB/)).toBeVisible()
-  expect(makeWorker).not.toHaveBeenCalled()
-  await user.click(screen.getByRole('button', { name: 'Load model & remix' }))
-  await user.click(screen.getByRole('button', { name: 'Stop' }))
-  expect(worker.terminate).toHaveBeenCalledOnce()
-  expect(screen.getByRole('blockquote')).toHaveTextContent(en.philosophy.quote)
-  await user.click(screen.getByRole('button', { name: 'Load model & remix' }))
+test('an explicit download failure leaves the manual example ready to retry', async () => {
+  const { user, emit } = setup(true)
+  await user.click(await screen.findByRole('radio', { name: 'Browser demo' }))
+  await user.click(screen.getByRole('button', { name: 'Load model & run' }))
   await emit({ type: 'error', stage: 'load' })
   expect(screen.getByRole('alert')).toHaveTextContent(/connection/)
-  expect(
-    screen.getByRole('button', { name: 'Load model & remix' })
-  ).toBeEnabled()
+  expect(screen.getByRole('button', { name: 'Load model & run' })).toBeEnabled()
 })
 
 test('keyboard Stop keeps focus and cannot resubmit an example form', async () => {
@@ -159,10 +149,50 @@ test('Chinese demos send the selected input and show actual retry attempts', asy
     kind: 'viberetry',
     scenario: 'permanent',
     locale: 'zh',
+    modelAccess: 'cache-only',
   })
   await emit({
     type: 'result',
     result: { kind: 'viberetry', attempts: 1, recovered: false },
   })
   expect(within(panel).getByText(/1 次/)).toBeVisible()
+})
+
+test('opening a VibeGen example link leaves the editable demo under visitor control', async () => {
+  window.history.replaceState(null, '', '#example-vibegen')
+  const { user, makeWorker, emit } = setup(true)
+  expect(
+    await screen.findByRole('tab', { name: 'vibegen', selected: true })
+  ).toBeVisible()
+  await user.click(await screen.findByRole('radio', { name: 'Browser demo' }))
+  expect(screen.getByText(/900 MB/)).toBeVisible()
+  expect(makeWorker).not.toHaveBeenCalled()
+  await user.click(screen.getByRole('button', { name: 'Load model & run' }))
+  await emit({ type: 'result', result: { kind: 'vibegen', value: 'cold' } })
+  expect(screen.getByText('cold', { exact: true })).toBeVisible()
+})
+
+test('a cached example runs offline and requires a new download decision if a file disappeared', async () => {
+  const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  const { user, worker, emit } = setup(true, 'en', true)
+  await user.click(
+    await screen.findByRole('radio', { name: en.localDemo.mode })
+  )
+  expect(screen.queryByText(/900 MB/)).toBeNull()
+  await user.click(screen.getByRole('button', { name: en.localDemo.run }))
+  expect(worker.postMessage).toHaveBeenLastCalledWith(
+    expect.objectContaining({ modelAccess: 'cache-only' })
+  )
+  cached.mockResolvedValue(false)
+  await emit({ type: 'error', stage: 'load' })
+  const load = screen.getByRole('button', { name: en.localDemo.loadRun })
+  expect(load).toBeDisabled()
+  expect(screen.getByText(/offline/i)).toBeVisible()
+  fireEvent.submit(screen.getByRole('textbox').closest('form')!)
+  expect(worker.postMessage).toHaveBeenCalledOnce()
+  online.mockReturnValue(true)
+  act(() => window.dispatchEvent(new Event('online')))
+  expect(load).toBeEnabled()
+  expect(screen.getByText(/900 MB/)).toBeVisible()
+  expect(worker.postMessage).toHaveBeenCalledOnce()
 })

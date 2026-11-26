@@ -68,6 +68,24 @@ test('shows one example, copies its exact source, and keeps the language across 
   expect(toast).not.toHaveBeenCalled()
 })
 
+test.each(['en', 'zh'] as const)(
+  'labels the VibeGen sample beside both code snippets in %s',
+  async (locale) => {
+    window.history.replaceState(null, '', '#example-vibegen')
+    const user = renderExamples(locale)
+    for (const language of ['Python', 'TypeScript']) {
+      await user.click(screen.getByRole('radio', { name: language }))
+      const panel = screen.getByRole('tabpanel', { name: 'vibegen' })
+      expect(panel.querySelector('pre')).toHaveTextContent('antonym("hot")')
+      const sample = within(panel).getByText('hot → cold')
+      expect(sample.closest('p')).toHaveTextContent(
+        locale === 'en' ? /Example output/ : /示例输出/
+      )
+      expect(sample.closest('pre, output')).toBeNull()
+    }
+  }
+)
+
 test('opens a linked tool, follows hash navigation, and supports keyboard tab changes', async () => {
   window.history.replaceState(null, '', '#example-vibegen')
   const user = renderExamples('zh')

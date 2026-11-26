@@ -18,7 +18,26 @@
     "tagline": "将 Vibe 带入您的代码。",
     "subcopy": "用 Python 或 TypeScript，让 AI 判断条件、生成函数返回值，或决定是否重试。",
     "primaryCta": "我们的 Vibe 工具包",
-    "secondaryCta": "和我们一起 Vibe"
+    "secondaryCta": "和我们一起 Vibe",
+    "descriptionCredit": "VibeGen 用浏览器中的模型改写了这句话。",
+    "autoRewrite": "自动改写",
+    "autoRewriteOn": "开",
+    "autoRewriteOff": "关",
+    "logo": {
+      "hint": "一起 Vibe",
+      "options": "一起 Vibe，让 VibeGen 改写简介",
+      "invite": "点一下，看看 VibeGen 的魔法！",
+      "halt": "点一下，收起魔法！",
+      "preparing": "正在准备浏览器模型…",
+      "writing": "VibeGen 正在改写这句话…",
+      "progress": "模型文件加载进度",
+      "occupied": "模型使用中",
+      "wait": "另一个示例正在运行",
+      "stopped": "已取消 · 再试一次",
+      "loadFailed": "模型加载失败 · 重试",
+      "retry": "暂未生成新简介 · 重试",
+      "updated": "VibeGen 已改写简介。{line}"
+    }
   },
   "tools": {
     "title": "Vibe 工程师的工具包",
@@ -81,15 +100,12 @@
     "mode": "浏览器演示",
     "views": "示例视图",
     "intro": "使用设备上的模型体验 TypeScript 工具包。输入内容只在当前标签页内处理。",
-    "download": "首次使用可能需要下载 Qwen2.5（约 900 MB）。演示和句子改写共用这个本地模型。",
+    "download": "首次使用可能需要下载 Qwen2.5（约 900 MB）。所有浏览器演示共用这个模型。",
+    "checkingCache": "正在检查本设备上是否已有模型…",
+    "offlineDownload": "目前处于离线状态。请联网后下载模型（约 900 MB）。",
     "loadRun": "加载模型并运行",
     "run": "运行示例",
-    "loadRemix": "加载模型并改写",
-    "remix": "改写这句话",
-    "remixCredit": "由 VibeGen 在本设备上改写",
-    "restore": "恢复原句",
     "stop": "停止",
-    "close": "关闭",
     "busy": "另一个演示正在使用模型。",
     "loading": "正在准备本地模型…",
     "loadingFiles": "正在加载模型文件…",
@@ -141,7 +157,7 @@
     },
     "vibegen": {
       "label": "vibegen",
-      "description": "生成一个英文反义词。"
+      "description": "示例输出 · <code>hot → cold</code>"
     },
     "codeLabel": "{tool} 的 {language} 代码",
     "toolsLabel": "工具示例",
@@ -184,7 +200,7 @@
     },
     "q5": {
       "question": "如何开始体验“感觉”驱动的代码？",
-      "answer": "在示例中选择一款工具，复制 Python 或 TypeScript 代码即可开始。如果设备支持，还可以选择“浏览器演示”，试试自己的输入，或在理念引文下方选择“改写这句话”，看看 VibeGen 会怎样改写它。"
+      "answer": "如果设备支持，点击首页标志上的「一起 Vibe」，就可以让 VibeGen 在你的浏览器里写一段新的开场白。如果需要下载模型，页面会先显示大小（约 900 MB），由你确认。你也可以在示例中尝试自己的输入，或复制 Python 或 TypeScript 代码。"
     },
     "q6": {
       "question": "这些工具是开源的吗？",
@@ -255,7 +271,7 @@
       },
       {
         "title": "设备上的演示",
-        "content": "启动浏览器演示或改写句子时，浏览器可能会从 Hugging Face 和 GitHub 下载模型文件。这些服务会接收下载请求，其中包含您的 IP 地址。模型在您的设备上处理输入并生成结果。浏览器可以缓存模型文件，供下次访问时使用。"
+        "content": "在首页标志展开的操作中选择改写简介，或启动浏览器演示，可能会从 Hugging Face 和 GitHub 下载模型文件。这些服务会接收下载请求，其中包含您的 IP 地址。模型在您的设备上处理输入并生成结果。浏览器可以缓存模型文件，供下次访问时使用。自动改写首页简介只会使用已缓存的模型文件。"
       },
       {
         "title": "浏览器偏好设置",

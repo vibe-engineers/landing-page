@@ -251,7 +251,13 @@ export default function CodeExamples() {
                       <code>{codeExamples[tool.name][language]}</code>
                     </pre>
                     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3 text-sm text-foreground/70 sm:px-6">
-                      <p>{t(`${tool.name}.description`)}</p>
+                      <p>
+                        {t.rich(`${tool.name}.description`, {
+                          code: (text) => (
+                            <code className="font-code">{text}</code>
+                          ),
+                        })}
+                      </p>
                       <a
                         href={href}
                         className="inline-flex min-h-8 items-center gap-0.5 rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"

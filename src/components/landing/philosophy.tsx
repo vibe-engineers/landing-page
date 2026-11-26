@@ -7,7 +7,6 @@ import {
   CardTitle,
 } from '@/components/common/ui/card'
 import { useTranslations } from 'next-intl'
-import { RemixLine } from './remix-line'
 
 /**
  * Highlights the guiding principles behind the product philosophy.
@@ -53,7 +52,10 @@ export default function Philosophy() {
           ))}
         </div>
         <div className="mt-16 text-center">
-          <RemixLine original={t('quote')} author={`— ${t('quoteAuthor')}`} />
+          <blockquote className="mx-auto max-w-4xl text-2xl font-semibold italic text-foreground/80">
+            &quot;{t('quote')}&quot;
+          </blockquote>
+          <p className="mt-4 text-lg text-foreground/70">— {t('quoteAuthor')}</p>
         </div>
       </div>
     </section>

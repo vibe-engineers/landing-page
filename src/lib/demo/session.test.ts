@@ -106,3 +106,49 @@ test('allows a slow download to finish while timing out a stalled transfer', asy
   expect(worker.terminate).toHaveBeenCalledOnce()
   expect(await result).toMatchObject({ reason: 'timeout' })
 })
+
+test('a stalled cache-only startup releases the worker without waiting for a download', async () => {
+  vi.useFakeTimers()
+  const { session, emit, worker } = setup()
+  const request = session.run({
+    kind: 'description',
+    locale: 'en',
+    input:
+      'Let AI check conditions, fill in functions, and decide when to retry in Python or TypeScript.',
+  })
+  const rejected = expect(request).rejects.toMatchObject({ reason: 'timeout' })
+  await vi.advanceTimersByTimeAsync(80_000)
+  emit({ type: 'progress', progress: 0.3 })
+  await vi.advanceTimersByTimeAsync(90_000)
+  expect(worker.terminate).toHaveBeenCalledOnce()
+  await rejected
+})
+
+test('a requested hero download gets the foreground timeout and survives background cancellation', async () => {
+  vi.useFakeTimers()
+  const { session, worker, change, emit } = setup()
+  const request = session.run({
+    kind: 'description',
+    input: 'Intro.',
+    locale: 'en',
+    modelAccess: 'allow-download',
+  })
+  expect(change).toHaveBeenLastCalledWith({
+    phase: 'loading',
+    kind: 'hero',
+    progress: 0,
+  })
+  session.cancelDescription()
+  await vi.advanceTimersByTimeAsync(91_000)
+  expect(worker.terminate).not.toHaveBeenCalled()
+  emit({ type: 'ready' })
+  emit({
+    type: 'result',
+    result: { kind: 'description', value: 'Generated intro.' },
+  })
+  await expect(request).resolves.toEqual({
+    kind: 'description',
+    value: 'Generated intro.',
+  })
+  session.close()
+})

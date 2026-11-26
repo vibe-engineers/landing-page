@@ -102,3 +102,413 @@
     animation-iteration-count: infinite;
   }
 }
+
+@layer components {
+  /* Keep the copy and its controls together when a shorter rewrite leaves spare lines. */
+  .hero-intro-block {
+    --reading-space: 3lh;
+    --credit-target: 2rem;
+    min-block-size: calc(var(--reading-space) + var(--credit-target) + 1rem);
+  }
+  @media (min-width: 30rem) {
+    .hero-intro-block {
+      --reading-space: 2lh;
+    }
+  }
+  @media (pointer: coarse) {
+    .hero-intro-block {
+      --credit-target: 2.75rem;
+    }
+  }
+  #hero-intro {
+    --hero-reveal-time: 3.4s;
+    position: relative;
+    min-block-size: 2lh;
+    align-content: center;
+  }
+  .hero-generated {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+  .hero-rewrite {
+    position: relative;
+    display: grid;
+    align-items: center;
+  }
+  .hero-writing-cue {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: hsl(var(--primary));
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  .hero-rewrite > span {
+    grid-area: 1 / 1;
+    min-inline-size: 0;
+  }
+  .hero-rewrite-from,
+  .hero-rewrite-glint,
+  .hero-writing-flight,
+  .hero-word-flight {
+    display: none;
+    pointer-events: none;
+    user-select: none;
+  }
+  .hero-rewrite-glint [data-ink]::before {
+    content: attr(data-ink);
+  }
+  .hero-logo-stage {
+    --logo-size: 8rem;
+    position: relative;
+    inline-size: var(--logo-size);
+    /* Reserve space for the callout below the logo on narrow screens. */
+    block-size: calc(var(--logo-size) + 4.75rem);
+    margin-inline: auto;
+  }
+  .hero-logo-art {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    margin-inline: auto;
+  }
+  .hero-vibe-controls {
+    position: relative;
+    inline-size: 100%;
+  }
+  .hero-vibe-trigger {
+    position: relative;
+    z-index: 1;
+    display: block;
+    inline-size: 100%;
+    border-radius: 50%;
+    touch-action: manipulation;
+  }
+  .hero-vibe-trigger:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: -0.625rem;
+  }
+  /* The artwork can swing past the button. Keep the hover target still. */
+  .hero-vibe-trigger .hero-logo-art {
+    pointer-events: none;
+  }
+  @media (forced-colors: none) {
+    .hero-vibe-trigger {
+      --wiggle-glow: drop-shadow(0 0 0.32rem hsl(var(--primary) / 0.55));
+    }
+  }
+  .hero-vibe-hint {
+    position: absolute;
+    top: 75%;
+    inset-inline: 0;
+    inline-size: max-content;
+    margin-inline: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.15rem 0.45rem;
+    border: 1px solid hsl(var(--primary) / 0.45);
+    border-radius: 999px;
+    background: hsl(var(--card));
+    color: hsl(var(--primary));
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1rem;
+    white-space: nowrap;
+  }
+  .hero-vibe-panel {
+    --note-width: min(14.75rem, calc(100vw - 2rem));
+    position: absolute;
+    top: calc(75% + 1.9rem);
+    left: calc(50% - var(--note-width) / 2);
+    inline-size: var(--note-width);
+  }
+  /* Keep diagonal pointer travel inside the disclosure. Only the button starts a rewrite. */
+  .hero-vibe-panel::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 100%;
+    block-size: 2rem;
+    clip-path: polygon(20% 0, 85% 0, 100% 100%, 0 100%);
+  }
+  .hero-vibe-note {
+    --note-border: hsl(var(--primary) / 0.35);
+    position: relative;
+    z-index: 2;
+    inline-size: 100%;
+    border: 1px solid var(--note-border);
+    border-radius: 0.95rem;
+    background: hsl(var(--card));
+    box-shadow: 0 3px 8px hsl(var(--primary) / 0.08);
+    touch-action: manipulation;
+  }
+  .hero-vibe-note::before {
+    content: '';
+    position: absolute;
+    top: -0.28rem;
+    left: calc(50% - 0.25rem);
+    width: 0.5rem;
+    height: 0.5rem;
+    transform: rotate(45deg);
+    border-top: 1px solid var(--note-border);
+    border-left: 1px solid var(--note-border);
+    background: inherit;
+  }
+  .hero-vibe-note:has(> button:enabled:is(:hover, :focus-visible)) {
+    --note-border: hsl(var(--primary) / 0.8);
+  }
+  .hero-vibe-note > button:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+  .hero-vibe-progress {
+    position: absolute;
+    inset-inline-start: 0.85rem;
+    bottom: 0.15rem;
+    inline-size: calc(100% - 1.7rem);
+    block-size: 0.1875rem;
+    overflow: hidden;
+    appearance: none;
+    border: 0;
+    border-radius: 999px;
+    background: hsl(var(--primary) / 0.15);
+    color: hsl(var(--primary));
+  }
+  .hero-vibe-progress::-webkit-progress-bar {
+    border-radius: inherit;
+    background: transparent;
+  }
+  .hero-vibe-progress::-webkit-progress-value {
+    border-radius: inherit;
+    background: hsl(var(--primary));
+  }
+  .hero-vibe-progress::-moz-progress-bar {
+    border-radius: inherit;
+    background: hsl(var(--primary));
+  }
+  @media (forced-colors: active) {
+    .hero-vibe-progress {
+      appearance: auto;
+    }
+  }
+  @media (min-width: 40rem) {
+    .hero-logo-stage {
+      --logo-size: 9.375rem;
+      block-size: var(--logo-size);
+    }
+    .hero-vibe-panel {
+      top: 1.9rem;
+      left: calc(50% + 3.4rem);
+    }
+    .hero-vibe-panel::before {
+      top: 100%;
+      bottom: auto;
+      block-size: 3.75rem;
+      clip-path: polygon(0 0, 100% 0, 0 100%);
+    }
+    .hero-vibe-note::before {
+      top: 61%;
+      left: -0.28rem;
+      transform: rotate(-45deg);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-vibe-trigger[data-nudge='true'] .hero-logo-art,
+    .hero-vibe-trigger[aria-expanded='true'] .hero-logo-art {
+      transform-origin: 50% 66%;
+      animation: hero-logo-wiggle 780ms ease-in-out;
+    }
+
+    .hero-cooking {
+      animation: hero-ink-breathe 2.8s ease-in-out infinite;
+    }
+    .hero-magic-word {
+      display: inline-block;
+      animation: hero-word-lift 2.8s ease-in-out infinite;
+    }
+    .hero-magic-word:nth-of-type(2) {
+      animation-delay: 360ms;
+    }
+    .hero-magic-word:nth-of-type(3) {
+      animation-delay: 720ms;
+    }
+    .hero-cooking[data-requested] .hero-magic-word {
+      color: hsl(var(--primary));
+      color: color-mix(
+        in srgb,
+        hsl(var(--primary)) 72%,
+        hsl(var(--foreground))
+      );
+      animation: hero-pen-stroke 1.8s ease-in-out infinite;
+    }
+    .hero-cooking[data-requested] .hero-magic-word:nth-of-type(3n + 2) {
+      animation-delay: 180ms;
+    }
+    .hero-cooking[data-requested] .hero-magic-word:nth-of-type(3n) {
+      animation-delay: 360ms;
+    }
+    .hero-writing-cue svg {
+      transform-origin: 20% 80%;
+      animation: hero-pen-stroke 1.8s ease-in-out infinite;
+    }
+    .hero-rewrite-in {
+      animation: hero-rewrite-fade 500ms ease-out both;
+    }
+    @supports (mask-image: linear-gradient(90deg, transparent, black)) {
+      .hero-rewrite-in,
+      .hero-rewrite-from,
+      .hero-rewrite-glint {
+        mask-repeat: no-repeat;
+        mask-size: 210% 100%;
+        animation: hero-rewrite-sweep var(--hero-reveal-time)
+          cubic-bezier(0.28, 0.16, 0.62, 0.94) both;
+      }
+      .hero-rewrite-in {
+        mask-image: linear-gradient(90deg, black 48.5%, transparent 50%);
+      }
+      .hero-rewrite-from {
+        display: block;
+        mask-image: linear-gradient(90deg, transparent 50%, black 51.5%);
+      }
+      @media (forced-colors: none) {
+        .hero-rewrite-glint {
+          display: block;
+          color: hsl(var(--primary));
+          text-shadow: 0 0 0.2em hsl(var(--primary) / 0.5);
+          mask-image: linear-gradient(
+            90deg,
+            transparent 46%,
+            black 48.5%,
+            transparent 50%
+          );
+        }
+        @supports (offset-path: path('M 0 0 L 1 1')) {
+          .hero-rewrite[data-from-logo]
+            > :is(.hero-rewrite-in, .hero-rewrite-from, .hero-rewrite-glint) {
+            animation-timing-function: linear;
+          }
+          .hero-word-flight,
+          .hero-writing-flight {
+            position: absolute;
+            inset: 0;
+            display: block;
+          }
+          .hero-flying-word {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: max-content;
+            line-height: 1;
+            white-space: pre;
+            color: hsl(var(--primary));
+            text-shadow:
+              0 0 0.18em hsl(var(--background)),
+              0 0 0.4em hsl(var(--primary) / 0.32);
+            offset-anchor: center;
+            offset-rotate: 0deg;
+            animation: hero-word-arrive
+              calc(var(--hero-reveal-time) * var(--travel)) linear
+              calc(var(--hero-reveal-time) * var(--launch)) both;
+          }
+          .hero-writing-flight svg {
+            display: block;
+            filter: drop-shadow(0 0 0.2em hsl(var(--primary) / 0.55));
+          }
+        }
+      }
+    }
+  }
+  @keyframes hero-ink-breathe {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    48% {
+      opacity: 0.8;
+    }
+  }
+  @keyframes hero-word-lift {
+    0%,
+    68%,
+    100% {
+      transform: translateY(0);
+    }
+    34% {
+      transform: translateY(-0.14em);
+      color: hsl(var(--primary));
+      text-shadow: 0 0 0.18em hsl(var(--primary) / 0.3);
+    }
+  }
+  @keyframes hero-pen-stroke {
+    0%,
+    65%,
+    100% {
+      transform: translateY(0) rotate(0);
+    }
+    30% {
+      transform: translateY(-0.28em) rotate(-3deg);
+    }
+  }
+  @keyframes hero-word-arrive {
+    from {
+      offset-distance: 0%;
+      opacity: 0;
+      transform: scale(0.55) rotate(var(--bank));
+    }
+    12% {
+      opacity: 1;
+    }
+    48% {
+      transform: scale(0.96) rotate(var(--bank));
+    }
+    87% {
+      opacity: 1;
+    }
+    to {
+      offset-distance: 100%;
+      opacity: 0;
+      transform: scale(1) rotate(0);
+    }
+  }
+  @keyframes hero-rewrite-fade {
+    from {
+      opacity: 0.8;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes hero-rewrite-sweep {
+    from {
+      mask-position: 100% 0;
+    }
+    to {
+      mask-position: 0% 0;
+    }
+  }
+  @keyframes hero-logo-wiggle {
+    0%,
+    100% {
+      transform: translateX(0) rotate(0);
+      filter: none;
+    }
+    20% {
+      transform: translateX(-2px) rotate(-15deg);
+    }
+    44% {
+      transform: translateX(2px) rotate(12deg);
+      filter: var(--wiggle-glow, none);
+    }
+    66% {
+      transform: translateX(-1px) rotate(-6deg);
+    }
+    84% {
+      transform: translateX(0) rotate(2deg);
+    }
+  }
+}

@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { afterEach, expect, test, vi } from 'vitest'
+import { prebuiltAppConfig } from '@mlc-ai/web-llm'
 import { canRunLocalDemo } from './capability'
 import { modelId } from './protocol'
 
@@ -25,7 +26,10 @@ function stubBrowser({
   vi.stubGlobal('window', globalThis)
   vi.stubGlobal('isSecureContext', true)
   vi.stubGlobal('Worker', vi.fn())
-  vi.stubGlobal('caches', { open: vi.fn() })
+  vi.stubGlobal('caches', {
+    has: vi.fn().mockResolvedValue(false),
+    open: vi.fn(),
+  })
   vi.stubGlobal('fetch', vi.fn())
   vi.stubGlobal('navigator', { gpu: { requestAdapter }, ...navigatorOverrides })
   return requestAdapter
@@ -89,6 +93,17 @@ test('hides the controls when the browser denies access to an adapter', async ()
   await expect(canRunLocalDemo()).resolves.toBe(false)
 })
 
+test('keeps the page static when Cache Storage exists but the browser denies access', async () => {
+  stubBrowser()
+  vi.mocked(caches.has).mockRejectedValue(
+    new DOMException('Access denied', 'SecurityError')
+  )
+  await expect(canRunLocalDemo()).resolves.toBe(false)
+  expect(caches.open).not.toHaveBeenCalled()
+  expect(Worker).not.toHaveBeenCalled()
+  expect(fetch).not.toHaveBeenCalled()
+})
+
 test.each([
   ['missing shader-f16', { features: new Set() }],
   ['a fallback adapter', { info: { isFallbackAdapter: true } }],
@@ -137,9 +152,9 @@ test('accepts an otherwise eligible browser that blocks storage estimates', asyn
   await expect(canRunLocalDemo()).resolves.toBe(true)
 })
 
-test.each([true, false])(
-  'checks cached weights when the origin has little room (complete=%s)',
-  async (complete) => {
+test.each(['none', 'shard', 'tokenizer', 'config', 'wasm'])(
+  'can reuse the complete cached model on a nearly full device (missing: %s)',
+  async (missing) => {
     stubBrowser({
       navigatorOverrides: {
         storage: {
@@ -152,6 +167,13 @@ test.each([true, false])(
     })
     const base = `https://huggingface.co/mlc-ai/${modelId}/resolve/main/`
     const shards = ['first.bin', 'second.bin']
+    const model = prebuiltAppConfig.model_list.find(
+      (entry) => entry.model_id === modelId
+    )!
+    const files = [
+      ...shards.slice(0, missing === 'shard' ? 1 : 2),
+      ...(missing === 'tokenizer' ? [] : ['tokenizer.json']),
+    ]
     const cache = {
       match: vi
         .fn()
@@ -160,17 +182,27 @@ test.each([true, false])(
         ),
       keys: vi
         .fn()
-        .mockResolvedValue(
-          (complete ? shards : shards.slice(0, 1)).map(
-            (name) => new Request(base + name)
-          )
-        ),
+        .mockResolvedValue(files.map((name) => new Request(base + name))),
     }
     vi.stubGlobal('caches', {
       has: vi.fn().mockResolvedValue(true),
       open: vi.fn().mockResolvedValue(cache),
+      match: vi.fn(async (url, options) => {
+        if (
+          options.cacheName === 'webllm/config' &&
+          url === base + 'mlc-chat-config.json' &&
+          missing !== 'config'
+        )
+          return new Response('{}')
+        if (
+          options.cacheName === 'webllm/wasm' &&
+          url === model.model_lib &&
+          missing !== 'wasm'
+        )
+          return new Response()
+      }),
     })
-    await expect(canRunLocalDemo()).resolves.toBe(complete)
+    await expect(canRunLocalDemo()).resolves.toBe(missing === 'none')
     expect(cache.match).toHaveBeenCalledWith(base + 'tensor-cache.json')
     expect(fetch).not.toHaveBeenCalled()
     expect(Worker).not.toHaveBeenCalled()

@@ -13,8 +13,8 @@ export { siteConfig } from './site'
 
 export const navLinks = [
   { href: '#tools', key: 'tools', icon: Wrench },
-  { href: '#philosophy', key: 'philosophy', icon: BrainCircuit },
   { href: '#examples', key: 'examples', icon: FileCode },
+  { href: '#philosophy', key: 'philosophy', icon: BrainCircuit },
   { href: '#faq', key: 'faq', icon: HelpCircle },
 ]
 

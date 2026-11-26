@@ -2,6 +2,10 @@
 import { modelId } from './protocol'
 
 const MiB = 1024 ** 2
+const weightsCache = 'webllm/model'
+// Keep the WebLLM runtime out of the page bundle. The cache test checks this URL against its installed catalog.
+const modelWasm =
+  'https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/main/web-llm-models/v0_2_87/base/Qwen2-1.5B-Instruct-q4f16_1_cs1k-webgpu.wasm'
 const softwareRenderer =
   /\b(swiftshader|llvmpipe|lavapipe|softpipe|warp|basic render driver)\b/i
 
@@ -26,35 +30,46 @@ function supportsModel(
   )
 }
 
-/** On low-space revisits, check the pinned WebLLM cache's manifest and keys without reading the weight files. */
-async function hasCachedWeights(): Promise<boolean> {
+/** Check the files the pinned model needs offline without reading the weights or creating a cache. */
+export async function hasCachedModel(): Promise<boolean> {
   try {
-    const name = 'webllm/model'
-    if (!(await caches.has(name))) return false
+    if (!(await caches.has(weightsCache))) return false
     const base = `https://huggingface.co/mlc-ai/${modelId}/resolve/main/`
-    const cache = await caches.open(name)
+    const cache = await caches.open(weightsCache)
     const manifest = await cache.match(base + 'tensor-cache.json')
     if (!manifest) return false
     const { records } = await manifest.json()
     if (!Array.isArray(records) || !records.length) return false
     const keys = new Set((await cache.keys()).map((request) => request.url))
-    return records.every(
-      (record) =>
-        typeof record?.dataPath === 'string' && keys.has(base + record.dataPath)
+    if (
+      !keys.has(base + 'tokenizer.json') ||
+      !records.every(
+        (record) =>
+          typeof record?.dataPath === 'string' &&
+          keys.has(base + record.dataPath)
+      )
     )
+      return false
+    const [config, wasm] = await Promise.all([
+      caches.match(base + 'mlc-chat-config.json', {
+        cacheName: 'webllm/config',
+      }),
+      caches.match(modelWasm, { cacheName: 'webllm/wasm' }),
+    ])
+    return Boolean(config && wasm)
   } catch {
     return false
   }
 }
 
-/** Reserves one GiB for a fresh download, or reuses the weights already on this device. */
+/** Reserves one GiB for a fresh download, or reuses a complete offline model. */
 async function hasCacheSpace(): Promise<boolean> {
   try {
     const estimate = await navigator.storage?.estimate?.()
     return (
       estimate?.quota === undefined ||
       estimate.quota - (estimate.usage ?? 0) >= 1024 * MiB ||
-      (await hasCachedWeights())
+      (await hasCachedModel())
     )
   } catch {
     // Some browsing modes suppress quota estimates on otherwise capable devices.
@@ -89,6 +104,8 @@ export async function canRunLocalDemo(): Promise<boolean> {
       powerPreference: 'high-performance',
     })
     if (!adapter || !supportsModel(adapter)) return false
+    // Private browsing policies can expose Cache Storage yet reject its operations.
+    await caches.has(weightsCache)
     return hasCacheSpace()
   } catch {
     return false

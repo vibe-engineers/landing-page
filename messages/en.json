@@ -18,7 +18,26 @@
     "tagline": "Bring vibes into your code.",
     "subcopy": "Let AI check conditions, fill in functions, and decide when to retry in Python or TypeScript.",
     "primaryCta": "Our Vibe Toolkit",
-    "secondaryCta": "Vibe With Us"
+    "secondaryCta": "Vibe With Us",
+    "descriptionCredit": "VibeGen wrote this with a browser model.",
+    "autoRewrite": "Auto-rewrite",
+    "autoRewriteOn": "On",
+    "autoRewriteOff": "Off",
+    "logo": {
+      "hint": "Let's Vibe",
+      "options": "Let's Vibe, try a VibeGen intro rewrite",
+      "invite": "Click for some VibeGen Magic!",
+      "halt": "Click to halt the magic!",
+      "preparing": "Preparing the browser model…",
+      "writing": "VibeGen is rewriting this line…",
+      "progress": "Model file progress",
+      "occupied": "Model in use",
+      "wait": "An example is running",
+      "stopped": "Canceled · Try again",
+      "loadFailed": "Model couldn’t load · Retry",
+      "retry": "No new rewrite · Try again",
+      "updated": "VibeGen rewrote the intro. {line}"
+    }
   },
   "tools": {
     "title": "The Vibe Engineer's Toolkit",
@@ -81,15 +100,12 @@
     "mode": "Browser demo",
     "views": "Example view",
     "intro": "Try the TypeScript packages with a model running on your device. Your inputs stay in this tab.",
-    "download": "First use may download Qwen2.5 (about 900 MB). The examples and remix share this local model.",
+    "download": "First use may download Qwen2.5 (about 900 MB). All browser demos share the model.",
+    "checkingCache": "Checking for a model on this device…",
+    "offlineDownload": "You’re offline. Reconnect to download the model (about 900 MB).",
     "loadRun": "Load model & run",
     "run": "Run example",
-    "loadRemix": "Load model & remix",
-    "remix": "Remix this line",
-    "remixCredit": "Remixed on this device with VibeGen",
-    "restore": "Restore original",
     "stop": "Stop",
-    "close": "Close",
     "busy": "Another demo is using the model.",
     "loading": "Preparing the local model…",
     "loadingFiles": "Loading model files…",
@@ -141,7 +157,7 @@
     },
     "vibegen": {
       "label": "vibegen",
-      "description": "Generate a one-word antonym."
+      "description": "Example output · <code>hot → cold</code>"
     },
     "codeLabel": "{tool} code in {language}",
     "toolsLabel": "Toolkit examples",
@@ -184,7 +200,7 @@
     },
     "q5": {
       "question": "How do I start experimenting with vibe-driven code?",
-      "answer": "Choose a tool in the examples and copy the Python or TypeScript snippet. On a supported device, choose Browser demo to try your own input, or select Remix this line beneath the philosophy quote to see VibeGen rewrite it."
+      "answer": "On a supported device, click “Let's Vibe” on the homepage logo to have VibeGen write a fresh intro in your browser. If you need the model, you’ll see the download size (about 900 MB) before you confirm. In the examples, you can try your own input or copy a Python or TypeScript snippet."
     },
     "q6": {
       "question": "Are the tools open source?",
@@ -255,7 +271,7 @@
       },
       {
         "title": "On-device demos",
-        "content": "Starting a browser demo or a line remix can download model files from Hugging Face and GitHub. Those hosts receive the download request, including your IP address. The model processes your inputs and generates results on your device. The browser can cache its files for later visits."
+        "content": "Choosing the rewrite action inside the homepage logo’s invitation, or starting a browser demo, can download model files from Hugging Face and GitHub. Those hosts receive the download request, including your IP address. The model processes inputs and generates results on your device. Your browser can cache the files for later visits. Automatic homepage rewrites use only cached model files."
       },
       {
         "title": "Browser Preferences",

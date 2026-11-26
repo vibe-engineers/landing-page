@@ -1,9 +1,15 @@
-import type { DemoRequest, DemoResult, WorkerReply } from './protocol'
+import {
+  usesCachedModelOnly,
+  type DemoRequest,
+  type DemoResult,
+  type WorkerReply,
+} from './protocol'
 
+type ActiveKind = DemoRequest['kind'] | 'hero'
 export type DemoState =
   | { phase: 'cold' | 'ready' }
-  | { phase: 'loading'; kind: DemoRequest['kind']; progress: number }
-  | { phase: 'running'; kind: DemoRequest['kind'] }
+  | { phase: 'loading'; kind: ActiveKind; progress: number }
+  | { phase: 'running'; kind: ActiveKind }
 
 type FailureReason = 'busy' | 'load' | 'run' | 'timeout' | 'cancelled'
 const loadInactivityMs = 10 * 60_000
@@ -28,10 +34,11 @@ function createModelWorker() {
 export class LocalDemoSession {
   private worker?: Worker
   private reject?: (reason: DemoFailure) => void
+  private activeKind?: ActiveKind
   private warm = false
   private timer?: ReturnType<typeof setTimeout>
 
-  /** Creates no browser resources until a visitor explicitly runs a demo. */
+  /** Allocates a worker only when a request actually runs. */
   constructor(
     private readonly onChange: (state: DemoState) => void,
     private readonly createWorker = createModelWorker
@@ -42,11 +49,17 @@ export class LocalDemoSession {
     return this.reject !== undefined
   }
 
+  /** A manual example or a hidden hero can interrupt only the background request. */
+  cancelDescription() {
+    if (this.activeKind === 'description') this.close('cancelled')
+  }
+
   /** Both stopping a run and leaving the page release the worker's GPU allocations. */
   close(reason: FailureReason = 'cancelled') {
     clearTimeout(this.timer)
     this.worker?.terminate()
     this.worker = undefined
+    this.activeKind = undefined
     this.warm = false
     this.reject?.(new DemoFailure(reason))
     this.reject = undefined
@@ -57,8 +70,15 @@ export class LocalDemoSession {
   run(request: DemoRequest): Promise<DemoResult> {
     if (this.reject) return Promise.reject(new DemoFailure('busy'))
     clearTimeout(this.timer)
-    const kind = request.kind
+    const kind =
+      request.kind === 'description' && request.modelAccess
+        ? 'hero'
+        : request.kind
+    const loadTimeout = usesCachedModelOnly(request)
+      ? runTimeoutMs
+      : loadInactivityMs
     return new Promise((resolve, reject) => {
+      this.activeKind = kind
       this.reject = reject
       let lastProgress = 0
       const armTimeout = (ms: number) => {
@@ -72,7 +92,7 @@ export class LocalDemoSession {
             ? { phase: 'running', kind }
             : { phase: 'loading', kind, progress: 0 }
         )
-        armTimeout(this.warm ? runTimeoutMs : loadInactivityMs)
+        armTimeout(this.warm ? runTimeoutMs : loadTimeout)
         worker.onmessage = ({ data }: MessageEvent<WorkerReply>) => {
           if (this.reject !== reject) return
           switch (data.type) {
@@ -80,7 +100,7 @@ export class LocalDemoSession {
               const progress = Math.min(1, Math.max(0, data.progress || 0))
               if (this.warm || progress === lastProgress) break
               lastProgress = progress
-              armTimeout(loadInactivityMs)
+              armTimeout(loadTimeout)
               this.onChange({ phase: 'loading', kind, progress })
               break
             }
@@ -93,12 +113,13 @@ export class LocalDemoSession {
               this.close(data.stage)
               break
             case 'result':
-              if (data.result.kind !== kind) {
+              if (data.result.kind !== request.kind) {
                 this.close('run')
                 break
               }
               clearTimeout(this.timer)
               this.warm = true
+              this.activeKind = undefined
               this.reject = undefined
               this.onChange({ phase: 'ready' })
               this.timer = setTimeout(() => this.close(), 5 * 60_000)
