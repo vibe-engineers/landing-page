@@ -558,6 +558,38 @@ test('a visitor can dismiss and reopen the working message without interrupting 
   expect(logo).toHaveAttribute('data-nudge', 'true')
 })
 
+test.each(['en', 'zh'] as const)(
+  'shows the first download immediately, then the writing cue in %s',
+  async (locale) => {
+    cached.mockResolvedValue(false)
+    render(hero(locale))
+    await advance(0)
+    const copy = locale === 'en' ? en : zh
+    const message =
+      locale === 'en'
+        ? 'Downloading the model to vibe…'
+        : '正在下载模型，准备开玩…'
+    const action = previewRewrite(locale)
+    fireEvent.click(action)
+    const cue = document.querySelector('.hero-writing-cue')!
+    expect(cue).toHaveTextContent(message)
+    expect(screen.getByRole('status')).toHaveTextContent(message)
+    const dots = action.querySelector('.hero-cooking-ellipsis')
+    expect(dots).toHaveTextContent(locale === 'en' ? '...' : '……')
+    await emit({ type: 'progress', progress: 0.5 })
+    expect(cue).toHaveTextContent(message)
+    await emit({ type: 'ready' })
+    expect(document.querySelector('.hero-writing-cue')).toHaveTextContent(
+      copy.hero.logo.writing
+    )
+    expect(screen.getByRole('status')).toHaveTextContent(copy.hero.logo.writing)
+    expect(action.querySelector('.hero-cooking-ellipsis')).toBe(dots)
+    fireEvent.click(action)
+    expect(document.querySelector('.hero-writing-cue')).toBeNull()
+    expect(action.querySelector('.hero-cooking-ellipsis')).toBeNull()
+  }
+)
+
 test('the focused popup keeps one working phrase through loading and writing', async () => {
   cached.mockResolvedValue(false)
   render(hero())
@@ -677,7 +709,10 @@ test.each(['en', 'zh'] as const)(
         name: locale === 'en' ? workingName : workingNameZh,
       })
     ).toBeVisible()
-    expect(screen.queryByText(/900|Download model|下载模型/)).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: /download model|下载模型/i })
+    ).toBeNull()
+    expect(screen.queryByText(/900/)).toBeNull()
     fireEvent.click(logo)
     await advance(0)
     expect(worker.postMessage).toHaveBeenCalledTimes(1)

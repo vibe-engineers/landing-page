@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { PenLine, Sparkles } from 'lucide-react'
+import { Download, PenLine, Sparkles } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useVisibleMotion } from '@/hooks/use-visible-motion'
 import { DemoFailure } from '@/lib/demo/session'
@@ -47,6 +47,8 @@ export function HeroDescription({
   const state = demos?.state
   const activeKind = state && 'kind' in state ? state.kind : undefined
   const requested = activeKind === 'hero' && Boolean(last)
+  const downloading =
+    state?.phase === 'loading' && last?.request.modelAccess === 'allow-download'
   const working = requested || activeKind === 'description'
   const result = last?.result
   const [returnedGuide, setReturnedGuide] = useState<DemoRequest>()
@@ -174,10 +176,14 @@ export function HeroDescription({
         }}
       >
         <div className="flex min-h-[var(--credit-target)] items-center justify-center">
-          {requested && state?.phase === 'running' ? (
+          {requested && (downloading || state?.phase === 'running') ? (
             <span aria-hidden="true" className="hero-writing-cue">
-              <PenLine size={16} />
-              {t('logo.writing')}
+              {downloading ? (
+                <Download size={16} />
+              ) : (
+                <PenLine className="hero-writing-pen" size={16} />
+              )}
+              {t(downloading ? 'logo.downloading' : 'logo.writing')}
             </span>
           ) : (
             !requested &&

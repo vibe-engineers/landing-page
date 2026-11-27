@@ -141,7 +141,10 @@ function RewriteLogo({
   let announcement = ''
   if (active) {
     label = t(workingPhrase)
-    announcement = state.phase === 'running' ? t('writing') : label
+    announcement = label
+    if (state.phase === 'running') announcement = t('writing')
+    else if (last?.request.modelAccess === 'allow-download')
+      announcement = t('downloading')
   } else if (occupied) {
     label = t('occupied')
   } else if (last?.error === 'cancelled') {
@@ -150,6 +153,8 @@ function RewriteLogo({
   } else if (result?.kind === 'description' && result.value) {
     announcement = t('updated', { line: result.value })
   }
+
+  const ellipsis = active ? label.match(/[.…]+$/u)?.[0] : undefined
 
   return (
     <div
@@ -214,6 +219,7 @@ function RewriteLogo({
             className="block min-h-11 w-full rounded-[inherit] px-3 py-0.5"
             aria-controls="hero-intro"
             aria-describedby={active ? statusId : undefined}
+            aria-label={active ? label : undefined}
             disabled={occupied}
             onMouseDown={(event) => {
               if (
@@ -228,7 +234,14 @@ function RewriteLogo({
             onClick={toggleRewrite}
           >
             <span className="block text-[0.8125rem] font-semibold leading-5 text-primary">
-              {label}
+              {ellipsis ? (
+                <>
+                  {label.slice(0, -ellipsis.length)}
+                  <span className="hero-cooking-ellipsis">{ellipsis}</span>
+                </>
+              ) : (
+                label
+              )}
             </span>{' '}
             {occupied && (
               <span className="block text-xs leading-4 text-muted-foreground">

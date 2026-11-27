@@ -41,6 +41,7 @@
       "sprinkling": "Sprinkling a touch of magic...",
       "again": "Click me to see magic again!",
       "stopHint": "Activate again to stop the rewrite.",
+      "downloading": "Downloading the model to vibe…",
       "writing": "VibeGen is rewriting this line…",
       "occupied": "Model in use",
       "wait": "An example is running",

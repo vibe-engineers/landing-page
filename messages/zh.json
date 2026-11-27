@@ -41,6 +41,7 @@
       "sprinkling": "正在撒一点魔法……",
       "again": "再点一下，看看魔法！",
       "stopHint": "再次激活即可停止改写。",
+      "downloading": "正在下载模型，准备开玩…",
       "writing": "VibeGen 正在改写这句话…",
       "occupied": "模型使用中",
       "wait": "另一个示例正在运行",

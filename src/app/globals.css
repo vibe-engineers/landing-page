@@ -355,7 +355,11 @@
     .hero-cooking[data-requested] .hero-magic-word:nth-of-type(3n) {
       animation-delay: 360ms;
     }
-    .hero-writing-cue svg {
+    .hero-cooking-ellipsis {
+      display: inline-block;
+      animation: hero-cooking-ellipsis 1.65s steps(1, end) infinite;
+    }
+    .hero-writing-pen {
       transform-origin: 20% 80%;
       animation: hero-pen-stroke 1.8s ease-in-out infinite;
     }
@@ -493,6 +497,11 @@
       color: hsl(var(--primary));
       text-shadow: 0 0 0.18em hsl(var(--primary) / 0.3);
     }
+  }
+  @keyframes hero-cooking-ellipsis {
+    0%, 100% { clip-path: inset(0 66% 0 0); }
+    30% { clip-path: inset(0 33% 0 0); }
+    60% { clip-path: inset(0); }
   }
   @keyframes hero-pen-stroke {
     0%,
