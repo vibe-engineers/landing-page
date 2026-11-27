@@ -141,8 +141,14 @@ export function LocalDemoProvider({ children }: { children: ReactNode }) {
   function run(request: DemoRequest) {
     if (!eligible || cache === 'checking' || (!online && cache !== 'ready'))
       return
-    session.cancelDescription()
-    if (session.busy) return
+    const existing =
+      request.kind === 'description'
+        ? session.claimDescription(request)
+        : undefined
+    if (!existing) {
+      session.cancelDescription()
+      if (session.busy) return
+    }
     const kind = request.kind
     setRuns((old) => ({ ...old, [kind]: { request } }))
     const finish = (outcome: Pick<Run, 'result' | 'error'>) => {
@@ -156,7 +162,7 @@ export function LocalDemoProvider({ children }: { children: ReactNode }) {
       cache === 'ready' && request.kind !== 'description'
         ? { ...request, modelAccess: 'cache-only' }
         : request
-    void session.run(workerRequest).then(
+    void (existing ?? session.run(workerRequest)).then(
       (result) => {
         modelReady()
         finish({ result })

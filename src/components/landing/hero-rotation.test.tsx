@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import en from '../../../messages/en.json'
@@ -98,6 +98,8 @@ const emit = (data: WorkerReply) =>
   act(async () => {
     worker.onmessage?.(new MessageEvent('message', { data }))
   })
+const workingName = /^(?:Stirring the pot|Sprinkling a touch of magic)\.\.\.$/
+const workingNameZh = /^(?:正在搅拌魔法药水|正在撒一点魔法)……$/
 const firstRewrite =
   'Use AI in Python or TypeScript to test conditions, generate function results, and choose when to retry.'
 const nextRewrite =
@@ -144,6 +146,33 @@ test('the branded logo invites visitors with a cached model to interact', async 
   expect(intro.querySelector('.hero-magic-word')).toBeNull()
   expect(screen.getByText(en.hero.subcopy)).toBeVisible()
 })
+
+test.each([
+  ['en', 'Click me', 'Tap me'],
+  ['zh', '点我', '轻点我'],
+] as const)(
+  'the %s wiggle hints at the logo action without opening it',
+  async (locale, click, tap) => {
+    cached.mockResolvedValue(false)
+    render(hero(locale))
+    await advance(0)
+    await advance(650)
+    const copy = (locale === 'en' ? en : zh).hero.logo
+    const logo = screen.getByRole('button', { name: copy.options })
+    expect(logo).toHaveAttribute('data-nudge', 'true')
+    expect(logo).toHaveAttribute('aria-expanded', 'false')
+    for (const text of [click, tap]) {
+      expect(
+        within(logo).getByText(text).closest('[aria-hidden="true"]')
+      ).not.toBeNull()
+    }
+    expect(create).not.toHaveBeenCalled()
+    fireEvent.focus(logo)
+    expect(within(logo).queryByText(click)).toBeNull()
+    expect(screen.getByRole('button', { name: copy.invite })).toBeVisible()
+    expect(create).not.toHaveBeenCalled()
+  }
+)
 
 test('the idle logo picks a new 4–7 second interval for each wiggle and resumes after the invitation closes', async () => {
   cached.mockResolvedValue(false)
@@ -199,6 +228,7 @@ test('idle logo reminders respect visibility and a change in motion preference',
   act(() => intersect(false))
   await advance(30_000)
   expect(logo).toHaveAttribute('data-nudge', 'false')
+  expect(within(logo).queryByText('Click me')).toBeNull()
   visibility = 'hidden'
   act(() => {
     intersect(true)
@@ -214,6 +244,7 @@ test('idle logo reminders respect visibility and a change in motion preference',
   })
   await advance(30_000)
   expect(logo).toHaveAttribute('data-nudge', 'false')
+  expect(within(logo).queryByText('Click me')).toBeNull()
   reduceMotion = false
   act(() => preferences.dispatchEvent(new Event('change')))
   await advance(3_999)
@@ -226,13 +257,12 @@ test('idle logo reminders respect visibility and a change in motion preference',
 test('a successful rewrite sweeps from the last visible sentence and retires the old text', async () => {
   render(hero())
   await advance(0)
-  const paragraph = screen.getByText(en.hero.subcopy)
+  const paragraph = document.getElementById('hero-intro')!
   await advance(2_000)
   await generated(firstRewrite)
-  expect(screen.getByText(en.hero.subcopy)).toHaveAttribute(
-    'aria-hidden',
-    'true'
-  )
+  const outgoing = paragraph.querySelector('.hero-rewrite-from')
+  expect(outgoing).toHaveTextContent(en.hero.subcopy)
+  expect(outgoing).toHaveAttribute('aria-hidden', 'true')
   expect(
     screen.getByText(firstRewrite).closest('[aria-hidden="true"]')
   ).toBeNull()
@@ -243,11 +273,57 @@ test('a successful rewrite sweeps from the last visible sentence and retires the
   expect(screen.queryByText(en.hero.subcopy)).toBeNull()
   await advance(30_000)
   await generated(nextRewrite)
-  expect(
-    screen.getByText(firstRewrite).closest('[aria-hidden="true"]')
-  ).not.toBeNull()
+  expect(paragraph.querySelector('.hero-rewrite-from')).toHaveTextContent(
+    firstRewrite
+  )
   expect(screen.getByText(nextRewrite)).toBeVisible()
 })
+
+test.each(['logo', 'automatic'])(
+  'the %s result keeps the moving words under the sweep until it passes',
+  async (source) => {
+    render(hero())
+    await advance(0)
+    if (source === 'logo') fireEvent.click(previewRewrite())
+    else await advance(1_200)
+    const intro = document.getElementById('hero-intro')!
+    const ink = intro.querySelector<HTMLSpanElement>('.hero-cooking')!
+    const word = ink.querySelector<HTMLSpanElement>('.hero-magic-word')!
+    let land!: () => void
+    const finished = new Promise<void>((resolve) => {
+      land = resolve
+    })
+    const updateTiming = vi.fn()
+    Object.defineProperty(ink, 'getAnimations', {
+      value: () => [
+        {
+          finished,
+          effect: {
+            getTiming: () => ({ iterations: Infinity }),
+            getComputedTiming: () => ({ currentIteration: 2, progress: 0.35 }),
+            updateTiming,
+          },
+        },
+      ],
+    })
+    await generated(firstRewrite)
+    const outgoing = intro.querySelector('.hero-rewrite-from')!
+    const incoming = intro.querySelector('.hero-rewrite-in')!
+    expect(outgoing).toContainElement(ink)
+    expect(outgoing).toContainElement(word)
+    expect(outgoing).toHaveAttribute('aria-hidden', 'true')
+    expect(updateTiming).toHaveBeenCalledWith({ iterations: 3 })
+    expect(incoming).toHaveTextContent(firstRewrite)
+    expect(incoming.querySelector('.hero-magic-word')).toBeNull()
+    fireEvent.animationEnd(word)
+    await act(async () => land())
+    expect(outgoing).toContainElement(word)
+    expect(incoming).toBeInTheDocument()
+    fireEvent.animationEnd(incoming)
+    expect(word).not.toBeInTheDocument()
+    expect(intro).toHaveTextContent(firstRewrite)
+  }
+)
 
 test('a click puts the writing cue at the paragraph and flies words only for its own result', async () => {
   render(hero())
@@ -256,7 +332,7 @@ test('a click puts the writing cue at the paragraph and flies words only for its
   const cue = () => intro.parentElement!.querySelector('.hero-writing-cue')
   const flight = () => intro.querySelector('.hero-word-flight')
   fireEvent.click(previewRewrite())
-  expect(cue()).toHaveTextContent(en.hero.logo.preparing)
+  expect(cue()).toBeNull()
   expect(intro.querySelector('.hero-writing-flight')).toHaveAttribute(
     'aria-hidden',
     'true'
@@ -293,7 +369,7 @@ test('the writing cue works in Chinese with reduced motion and clears when stopp
   await emit({ type: 'ready' })
   const cue = intro.parentElement!.querySelector('.hero-writing-cue')
   expect(cue).toHaveTextContent(zh.hero.logo.writing)
-  expect(action).toHaveAccessibleName('点一下，收起魔法！')
+  expect(action).toHaveAccessibleName(workingNameZh)
   fireEvent.click(cue!)
   expect(intro).toHaveAttribute('aria-busy', 'true')
   expect(intro.querySelector('.hero-magic-word')).toBeNull()
@@ -306,7 +382,7 @@ test('the writing cue works in Chinese with reduced motion and clears when stopp
     'AI 可用 Python 或 TypeScript 判断条件、生成结果并决定何时重试。'
   )
   expect(intro.querySelector('.hero-word-flight')).toBeNull()
-  expect(intro.querySelector('.hero-rewrite')).toBeNull()
+  expect(intro.querySelector('.hero-rewrite-in, .hero-rewrite-from')).toBeNull()
 })
 
 test('a phone flies only words visible inside the clamp and dismisses their paths on resize', async () => {
@@ -358,7 +434,7 @@ test('a single click on the focused invitation starts a first-time rewrite and p
   fireEvent.mouseDown(action, { button: 0 })
   expect(action).toHaveFocus()
   fireEvent.click(action)
-  expect(action).toHaveAccessibleName(en.hero.logo.halt)
+  expect(action).toHaveAccessibleName(workingName)
   expect(action).toHaveFocus()
   expect(worker.postMessage).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({ modelAccess: 'allow-download' })
@@ -413,9 +489,9 @@ test('a second result can replace a rewrite mid-animation without restoring stal
   await generated(nextRewrite)
   fireEvent.animationEnd(firstIncoming)
   expect(screen.queryByText(en.hero.subcopy)).toBeNull()
-  expect(
-    screen.getByText(firstRewrite).closest('[aria-hidden="true"]')
-  ).not.toBeNull()
+  expect(document.querySelector('.hero-rewrite-from')).toHaveTextContent(
+    firstRewrite
+  )
   fireEvent.animationEnd(
     screen.getByText(nextRewrite).closest('.hero-rewrite-in')!
   )
@@ -455,7 +531,7 @@ test('the logo previews on hover or focus, and Escape dismisses without starting
   expect(create).not.toHaveBeenCalled()
 })
 
-test('a visitor can dismiss and reopen download progress without interrupting the transfer', async () => {
+test('a visitor can dismiss and reopen the working message without interrupting the transfer', async () => {
   cached.mockResolvedValue(false)
   render(hero())
   await advance(0)
@@ -463,17 +539,16 @@ test('a visitor can dismiss and reopen download progress without interrupting th
   fireEvent.click(action)
   await emit({ type: 'progress', progress: 0.13 })
   fireEvent.pointerDown(document.body, { pointerType: 'touch' })
-  expect(screen.getByRole('progressbar')).toHaveAttribute('value', '13')
+  expect(action).toBeVisible()
+  const workingText = action.textContent!.trim()
   fireEvent.keyDown(document, { key: 'Escape' })
-  expect(screen.queryByRole('progressbar')).toBeNull()
+  expect(screen.queryByRole('button', { name: workingText })).toBeNull()
   const logo = screen.getByRole('button', { name: /^Let's Vibe/ })
   await advance(7_000)
   expect(logo).toHaveAttribute('data-nudge', 'false')
   fireEvent.pointerEnter(logo, { pointerType: 'mouse' })
-  expect(screen.getByRole('button', { name: 'Click to halt the magic!' })).toBe(
-    action
-  )
-  expect(screen.getByRole('progressbar')).toHaveAttribute('value', '13')
+  expect(screen.getByRole('button', { name: workingText })).toBe(action)
+  expect(screen.queryByRole('progressbar')).toBeNull()
   expect(worker.postMessage).toHaveBeenCalledTimes(1)
   expect(worker.terminate).not.toHaveBeenCalled()
   fireEvent.keyDown(document, { key: 'Escape' })
@@ -483,7 +558,7 @@ test('a visitor can dismiss and reopen download progress without interrupting th
   expect(logo).toHaveAttribute('data-nudge', 'true')
 })
 
-test('one focused popup action halts loading or writing while the separate progress remains inert', async () => {
+test('the focused popup keeps one working phrase through loading and writing', async () => {
   cached.mockResolvedValue(false)
   render(hero())
   await advance(0)
@@ -491,14 +566,15 @@ test('one focused popup action halts loading or writing while the separate progr
   act(() => action.focus())
   fireEvent.click(action)
   const intro = document.getElementById('hero-intro')!
-  expect(action.parentElement).toHaveTextContent(/^Click to halt the magic!$/)
-  expect(action).toHaveAccessibleName('Click to halt the magic!')
+  const phrase = action.textContent!.trim()
+  expect(phrase).toMatch(workingName)
+  expect(action).toHaveAccessibleName(phrase)
   expect(action.parentElement!.querySelectorAll('button')).toHaveLength(1)
   expect(action).toHaveFocus()
   await emit({ type: 'progress', progress: 0.37 })
-  fireEvent.click(screen.getByRole('progressbar'))
+  expect(action).toHaveAccessibleName(phrase)
   expect(intro).toHaveAttribute('aria-busy', 'true')
-  expect(screen.getByRole('progressbar')).toHaveValue(37)
+  expect(screen.queryByRole('progressbar')).toBeNull()
   await emit({ type: 'ready' })
   expect(screen.queryByRole('progressbar')).toBeNull()
   const cue = intro.parentElement!.querySelector('.hero-writing-cue')!
@@ -506,19 +582,17 @@ test('one focused popup action halts loading or writing while the separate progr
   fireEvent.click(cue)
   expect(intro).toHaveAttribute('aria-busy', 'true')
   expect(worker.terminate).not.toHaveBeenCalled()
-  const halt = screen.getByRole('button', { name: 'Click to halt the magic!' })
+  const halt = screen.getByRole('button', { name: workingName })
   expect(halt).toBe(action)
-  expect(halt).toHaveTextContent('Click to halt the magic!')
+  expect(halt).toHaveAccessibleName(phrase)
   expect(halt).toHaveFocus()
-  expect(halt).toHaveAccessibleDescription(en.hero.logo.writing)
+  expect(halt).toHaveAccessibleDescription(en.hero.logo.stopHint)
   await act(async () => {
     fireEvent.click(halt)
   })
   expect(intro).toHaveAttribute('aria-busy', 'false')
   expect(intro).toHaveTextContent(en.hero.subcopy)
-  expect(
-    screen.queryByRole('button', { name: 'Click to halt the magic!' })
-  ).toBeNull()
+  expect(screen.queryByRole('button', { name: workingName })).toBeNull()
   expect(worker.terminate).toHaveBeenCalledOnce()
 })
 
@@ -533,9 +607,11 @@ test('one tap on the logo starts a first-time rewrite and the same popup returns
   await advance(12_000)
   expect(create).not.toHaveBeenCalled()
   fireEvent.click(trigger)
-  const rewrite = screen.getByRole('button', { name: en.hero.logo.halt })
-  expect(trigger).toHaveAccessibleName(`Let's Vibe · ${en.hero.logo.halt}`)
-  expect(rewrite.parentElement).toHaveTextContent(/^Click to halt the magic!$/)
+  const rewrite = screen.getByRole('button', { name: workingName })
+  expect(trigger).toHaveAccessibleName(
+    `Let's Vibe · ${rewrite.textContent!.trim()}`
+  )
+  expect(rewrite).toHaveAccessibleName(workingName)
   expect(worker.postMessage).toHaveBeenCalledExactlyOnceWith({
     kind: 'description',
     input: en.hero.subcopy,
@@ -543,7 +619,7 @@ test('one tap on the logo starts a first-time rewrite and the same popup returns
     modelAccess: 'allow-download',
   })
   await emit({ type: 'progress', progress: 0.42 })
-  expect(screen.getByRole('progressbar')).toHaveAttribute('value', '42')
+  expect(screen.queryByRole('progressbar')).toBeNull()
   expect(screen.getByText(en.hero.subcopy)).toBeVisible()
   await emit({ type: 'ready' })
   await generated(firstRewrite)
@@ -560,13 +636,9 @@ test('one tap on the logo starts a first-time rewrite and the same popup returns
     locale: 'en',
   })
   fireEvent.click(again)
-  expect(worker.postMessage).toHaveBeenLastCalledWith({
-    kind: 'description',
-    input: en.hero.subcopy,
-    recent: [firstRewrite],
-    locale: 'en',
-    modelAccess: 'cache-only',
-  })
+  expect(worker.postMessage).toHaveBeenCalledTimes(2)
+  expect(worker.terminate).not.toHaveBeenCalled()
+  expect(again).toHaveAccessibleName(workingName)
 })
 
 test('manual and automatic rewrites share the last five displayed lines and start fresh in another language', async () => {
@@ -601,7 +673,9 @@ test.each(['en', 'zh'] as const)(
     const logo = screen.getByRole('button', { name: copy.hero.logo.options })
     fireEvent.click(logo)
     expect(
-      screen.getByRole('button', { name: copy.hero.logo.halt })
+      screen.getByRole('button', {
+        name: locale === 'en' ? workingName : workingNameZh,
+      })
     ).toBeVisible()
     expect(screen.queryByText(/900|Download model|下载模型/)).toBeNull()
     fireEvent.click(logo)
@@ -609,10 +683,98 @@ test.each(['en', 'zh'] as const)(
     expect(worker.postMessage).toHaveBeenCalledTimes(1)
     expect(worker.terminate).toHaveBeenCalledOnce()
     expect(
-      screen.getByRole('button', { name: copy.hero.logo.invite })
+      screen.getByRole('button', { name: copy.hero.logo.again })
     ).toBeVisible()
   }
 )
+
+test('reverses the same star on stop and starts a fresh flight on retry', async () => {
+  const reverse = vi.fn()
+  const cancel = vi.fn()
+  let arrive!: () => void
+  const finished = new Promise<void>((resolve) => {
+    arrive = resolve
+  })
+  const animate = vi.fn(() => ({ reverse, cancel, finished }))
+  Object.defineProperty(HTMLElement.prototype, 'animate', {
+    configurable: true,
+    value: animate,
+  })
+  try {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        return this.id === 'hero-vibe-logo'
+          ? new DOMRect(120, 40, 150, 150)
+          : new DOMRect(20, 350, 360, 48)
+      }
+    )
+    render(hero())
+    await advance(0)
+    const action = previewRewrite()
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.1)
+    fireEvent.click(action)
+    expect(action).toHaveTextContent('Stirring the pot...')
+    expect(animate).toHaveBeenCalledOnce()
+    await emit({ type: 'ready' })
+    await act(async () => fireEvent.click(action))
+    expect(reverse).toHaveBeenCalledOnce()
+    expect(worker.terminate).toHaveBeenCalledOnce()
+    expect(action).toHaveAccessibleName('Click me to see magic again!')
+    expect(document.querySelector('.hero-magic-word')).toBeNull()
+    fireEvent.resize(window)
+    expect(cancel).not.toHaveBeenCalled()
+    expect(document.querySelector('.hero-writing-flight')).toBeInTheDocument()
+    await act(async () => arrive())
+    expect(document.querySelector('.hero-writing-flight')).toBeNull()
+    expect(cancel).toHaveBeenCalledOnce()
+    random.mockReturnValue(0.9)
+    fireEvent.click(action)
+    expect(cancel).toHaveBeenCalled()
+    expect(animate).toHaveBeenCalledTimes(2)
+    expect(action).toHaveTextContent('Sprinkling a touch of magic...')
+    await generated(firstRewrite)
+    expect(reverse).toHaveBeenCalledOnce()
+  } finally {
+    Reflect.deleteProperty(HTMLElement.prototype, 'animate')
+  }
+})
+
+test('stopping releases the worker now and lets each moving word finish its current cycle', async () => {
+  render(hero())
+  await advance(0)
+  const action = previewRewrite()
+  fireEvent.click(action)
+  const ink = document.querySelector('.hero-cooking')!
+  const word = ink.querySelector('.hero-magic-word')
+  let land!: () => void
+  const finished = new Promise<void>((resolve) => {
+    land = resolve
+  })
+  const updateTiming = vi.fn()
+  Object.defineProperty(ink, 'getAnimations', {
+    value: () => [
+      {
+        finished,
+        effect: {
+          getTiming: () => ({ iterations: Infinity }),
+          getComputedTiming: () => ({ currentIteration: 8, progress: 0.3 }),
+          updateTiming,
+        },
+      },
+    ],
+  })
+  await act(async () => fireEvent.click(action))
+  expect(worker.terminate).toHaveBeenCalledOnce()
+  expect(document.getElementById('hero-intro')).toHaveAttribute(
+    'aria-busy',
+    'false'
+  )
+  expect(document.querySelector('.hero-magic-word')).toBe(word)
+  expect(updateTiming).toHaveBeenCalledWith({ iterations: 9 })
+  await act(async () => land())
+  expect(document.querySelector('.hero-magic-word')).toBeNull()
+  expect(screen.getByText(en.hero.subcopy)).toBeVisible()
+})
 
 test('stopping a rewrite retires its result, preserves the text, and allows an explicit retry', async () => {
   cached.mockResolvedValue(false)
@@ -622,9 +784,7 @@ test('stopping a rewrite retires its result, preserves the text, and allows an e
   act(() => rewrite.focus())
   fireEvent.click(rewrite)
   const stale = worker.onmessage
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Click to halt the magic!' })
-  )
+  fireEvent.click(screen.getByRole('button', { name: workingName }))
   await act(async () =>
     stale?.(
       new MessageEvent('message', {
@@ -640,10 +800,10 @@ test('stopping a rewrite retires its result, preserves the text, and allows an e
   expect(screen.getByText(en.hero.subcopy)).toBeVisible()
   expect(screen.queryByText('Too late.')).toBeNull()
   expect(create).toHaveBeenCalledOnce()
-  expect(rewrite).toHaveAccessibleName(en.hero.logo.invite)
+  expect(rewrite).toHaveAccessibleName(en.hero.logo.again)
   fireEvent.click(rewrite)
   await emit({ type: 'error', stage: 'load' })
-  expect(rewrite).toHaveAccessibleName(/retry/i)
+  expect(rewrite).toHaveAccessibleName(en.hero.logo.invite)
   fireEvent.click(rewrite)
   await generated(firstRewrite)
   expect(screen.getByText(firstRewrite)).toBeVisible()
@@ -683,6 +843,7 @@ test('unsupported devices keep a decorative logo', async () => {
     screen.queryByRole('button', { name: en.hero.logo.options })
   ).toBeNull()
   expect(screen.queryByText(/900 MB/i)).toBeNull()
+  expect(screen.queryByText('Click me')).toBeNull()
   expect(create).not.toHaveBeenCalled()
 })
 
@@ -704,9 +865,7 @@ test('an offline first visit offers the download on reconnect and can still stop
   online.mockReturnValue(false)
   act(() => window.dispatchEvent(new Event('offline')))
   await act(async () => {
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Click to halt the magic!' })
-    )
+    fireEvent.click(screen.getByRole('button', { name: workingName }))
   })
   expect(worker.terminate).toHaveBeenCalledOnce()
   expect(screen.getByText(en.hero.subcopy)).toBeVisible()
@@ -742,7 +901,7 @@ test.each(['incompatible', 'cold cache', 'reduced motion'])(
 
 test('auto-rewrite holds the current line when off and starts the next one immediately when switched on', async () => {
   render(hero())
-  const paragraph = screen.getByText(en.hero.subcopy)
+  const paragraph = document.getElementById('hero-intro')!
   const tagline = screen.getByText(en.hero.tagline)
   expect(paragraph).toBeVisible()
   await advance(0)
@@ -867,16 +1026,57 @@ test('offscreen and hidden heroes do no work and a failed generation stays quiet
   await emit({ type: 'error', stage: 'load' })
   await advance(90_000)
   expect(create).toHaveBeenCalledTimes(1)
-  expect(screen.getByText(en.hero.subcopy)).toBeVisible()
+  expect(document.getElementById('hero-intro')).toHaveTextContent(
+    en.hero.fallbacks[0]
+  )
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
-test('a declined rewrite keeps the authored copy uncredited and can recover on the next interval', async () => {
+test.each(['en', 'zh'] as const)(
+  'manual failures silently rotate authored %s lines, then genuine generation restores credit',
+  async (locale) => {
+    reduceMotion = true
+    render(hero(locale))
+    await advance(0)
+    const copy = locale === 'en' ? en : zh
+    const seen = new Set([copy.hero.subcopy])
+    const logo = screen.getByRole('button', { name: copy.hero.logo.options })
+    for (const outcome of ['declined', 'run', 'load'] as const) {
+      fireEvent.click(logo)
+      if (outcome === 'declined')
+        await emit({
+          type: 'result',
+          result: { kind: 'description', value: null },
+        })
+      else await emit({ type: 'error', stage: outcome })
+      const line = document.getElementById('hero-intro')!.textContent!.trim()
+      expect(line.length).toBeGreaterThan(0)
+      expect(seen.has(line)).toBe(false)
+      seen.add(line)
+      expect(screen.getByRole('status')).toHaveTextContent(/^$/)
+      expect(
+        screen.queryByRole('button', { name: copy.hero.descriptionCredit })
+      ).toBeNull()
+      expect(
+        screen.getByRole('button', { name: copy.hero.logo.invite })
+      ).toBeVisible()
+    }
+    fireEvent.click(logo)
+    await generated(firstRewrite)
+    expect(
+      screen.getByRole('button', { name: copy.hero.descriptionCredit })
+    ).toBeVisible()
+  }
+)
+
+test('a declined rewrite shows an uncredited fallback and can recover on the next interval', async () => {
   render(hero())
   await advance(0)
   await advance(2_000)
   await emit({ type: 'result', result: { kind: 'description', value: null } })
-  expect(screen.getByText(en.hero.subcopy)).toBeVisible()
+  expect(document.getElementById('hero-intro')).toHaveTextContent(
+    en.hero.fallbacks[0]
+  )
   expect(
     screen.queryByRole('button', { name: en.hero.descriptionCredit })
   ).toBeNull()
@@ -899,7 +1099,9 @@ test('two consecutive declined rounds stop repeated background work', async () =
   }
   await advance(120_000)
   expect(worker.postMessage).toHaveBeenCalledTimes(2)
-  expect(screen.getByText(en.hero.subcopy)).toBeVisible()
+  expect(document.getElementById('hero-intro')).toHaveTextContent(
+    en.hero.fallbacks[1]
+  )
   expect(
     screen.queryByRole('button', { name: en.hero.descriptionCredit })
   ).toBeNull()
@@ -915,7 +1117,7 @@ test('an evicted file on a cached visit waits for an explicit retry before fetch
     expect.objectContaining({ modelAccess: 'cache-only' })
   )
   await emit({ type: 'error', stage: 'load' })
-  expect(logo).toHaveAccessibleName(en.hero.logo.loadFailed)
+  expect(logo).toHaveAccessibleName(en.hero.logo.invite)
   act(() => window.dispatchEvent(new Event('focus')))
   await advance(60_000)
   expect(worker.postMessage).toHaveBeenCalledTimes(1)
@@ -923,6 +1125,38 @@ test('an evicted file on a cached visit waits for an explicit retry before fetch
   expect(worker.postMessage).toHaveBeenLastCalledWith(
     expect.objectContaining({ modelAccess: 'allow-download' })
   )
+})
+
+test('a slow hero inference settles silently on a default after the model is ready', async () => {
+  reduceMotion = true
+  render(hero())
+  await advance(0)
+  fireEvent.click(previewRewrite())
+  await advance(15_000)
+  expect(worker.terminate).not.toHaveBeenCalled()
+  await emit({ type: 'ready' })
+  await advance(12_000)
+  expect(worker.terminate).toHaveBeenCalledOnce()
+  expect(document.getElementById('hero-intro')).toHaveTextContent(
+    en.hero.fallbacks[0]
+  )
+  expect(screen.getByRole('status')).toBeEmptyDOMElement()
+})
+
+test('clicking while the cached intro is warming up finishes the same worker request', async () => {
+  render(hero())
+  await advance(0)
+  await advance(2_000)
+  fireEvent.click(screen.getByRole('button', { name: en.hero.logo.options }))
+  expect(worker.terminate).not.toHaveBeenCalled()
+  expect(worker.postMessage).toHaveBeenCalledTimes(1)
+  await emit({ type: 'ready' })
+  expect(screen.getByRole('button', { name: workingName })).toBeVisible()
+  await generated(firstRewrite)
+  expect(screen.getByRole('status')).toHaveTextContent(firstRewrite)
+  expect(
+    screen.getByRole('button', { name: en.hero.descriptionCredit })
+  ).toBeVisible()
 })
 
 test('a foreground example owns its worker while the hero is offered', async () => {
@@ -959,12 +1193,13 @@ test.each(['automatic', 'requested'])(
     cached.mockResolvedValue(true)
     act(() => window.dispatchEvent(new Event('focus')))
     await advance(0)
-    await advance(2_000)
+    await advance(30_000)
     expect(create).toHaveBeenCalledTimes(2)
     expect(worker.postMessage).toHaveBeenLastCalledWith({
       kind: 'description',
       locale: 'en',
       input: en.hero.subcopy,
+      recent: [en.hero.fallbacks[0]],
     })
     await generated(firstRewrite)
     expect(screen.getByText(firstRewrite)).toBeVisible()
@@ -1004,11 +1239,12 @@ test('a manual demo can refill a missing asset and enable the hero without a rel
   await emit({ type: 'error', stage: 'load' })
   fireEvent.click(screen.getByRole('button', { name: en.localDemo.loadRun }))
   await emit({ type: 'result', result: { kind: 'vibechecks', value: true } })
-  await advance(2_000)
+  await advance(30_000)
   expect(worker.postMessage).toHaveBeenLastCalledWith({
     kind: 'description',
     locale: 'en',
     input: en.hero.subcopy,
+    recent: [en.hero.fallbacks[0]],
   })
   await generated(firstRewrite)
   expect(screen.getByText(firstRewrite)).toBeVisible()
@@ -1041,7 +1277,7 @@ test('an explicit run takes priority and a hidden hero cannot cancel the foregro
   expect(worker.terminate).toHaveBeenCalledOnce()
 })
 
-test('a later failure preserves the last genuine credit and stops background attempts', async () => {
+test('a later failure replaces the generated line with uncredited copy and stops background attempts', async () => {
   render(hero())
   await advance(0)
   await advance(2_000)
@@ -1050,14 +1286,13 @@ test('a later failure preserves the last genuine credit and stops background att
   await emit({ type: 'error', stage: 'run' })
   await advance(120_000)
   expect(worker.postMessage).toHaveBeenCalledTimes(2)
-  expect(screen.getByText(firstRewrite)).toBeVisible()
+  expect(document.getElementById('hero-intro')).toHaveTextContent(
+    en.hero.fallbacks[0]
+  )
   expect(screen.queryByRole('switch')).toBeNull()
-  fireEvent.focus(
-    screen.getByRole('button', { name: en.hero.descriptionCredit })
-  )
-  expect(screen.getByRole('tooltip')).toHaveTextContent(
-    en.hero.descriptionCredit
-  )
+  expect(
+    screen.queryByRole('button', { name: en.hero.descriptionCredit })
+  ).toBeNull()
 })
 
 test.each(['tab', 'motion'])(

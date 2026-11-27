@@ -185,12 +185,21 @@
     z-index: 1;
     display: block;
     inline-size: 100%;
-    border-radius: 50%;
+    border-radius: 0;
     touch-action: manipulation;
   }
   .hero-vibe-trigger:focus-visible {
+    outline: none;
+  }
+  /* Keep the focus ring round and the cue in the button's hit area. */
+  .hero-vibe-trigger:focus-visible::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
     outline: 2px solid hsl(var(--ring));
     outline-offset: -0.625rem;
+    pointer-events: none;
   }
   /* The artwork can swing past the button. Keep the hover target still. */
   .hero-vibe-trigger .hero-logo-art {
@@ -200,6 +209,17 @@
     .hero-vibe-trigger {
       --wiggle-glow: drop-shadow(0 0 0.32rem hsl(var(--primary) / 0.55));
     }
+  }
+  .hero-vibe-prompt {
+    @apply pointer-events-none absolute right-0 top-0 select-none whitespace-nowrap rounded-xl rounded-bl-sm border border-transparent bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground opacity-0;
+  }
+  .hero-vibe-prompt::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 0.35rem;
+    border-top: 0.3rem solid hsl(var(--primary));
+    border-right: 0.35rem solid transparent;
   }
   .hero-vibe-hint {
     position: absolute;
@@ -266,36 +286,6 @@
     outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
   }
-  .hero-vibe-progress {
-    position: absolute;
-    inset-inline-start: 0.85rem;
-    bottom: 0.15rem;
-    inline-size: calc(100% - 1.7rem);
-    block-size: 0.1875rem;
-    overflow: hidden;
-    appearance: none;
-    border: 0;
-    border-radius: 999px;
-    background: hsl(var(--primary) / 0.15);
-    color: hsl(var(--primary));
-  }
-  .hero-vibe-progress::-webkit-progress-bar {
-    border-radius: inherit;
-    background: transparent;
-  }
-  .hero-vibe-progress::-webkit-progress-value {
-    border-radius: inherit;
-    background: hsl(var(--primary));
-  }
-  .hero-vibe-progress::-moz-progress-bar {
-    border-radius: inherit;
-    background: hsl(var(--primary));
-  }
-  @media (forced-colors: active) {
-    .hero-vibe-progress {
-      appearance: auto;
-    }
-  }
   @media (min-width: 40rem) {
     .hero-logo-stage {
       --logo-size: 9.375rem;
@@ -324,6 +314,15 @@
       animation: hero-logo-wiggle 780ms ease-in-out;
     }
 
+    /* Hold the cue for a beat after the artwork settles, then let it fade. */
+    .hero-vibe-prompt {
+      transition: opacity 950ms ease-in-out 350ms;
+    }
+    .hero-vibe-trigger[data-nudge='true'] .hero-vibe-prompt {
+      opacity: 1;
+      transition: opacity 160ms ease-out;
+    }
+
     .hero-cooking {
       animation: hero-ink-breathe 2.8s ease-in-out infinite;
     }
@@ -346,6 +345,10 @@
       );
       animation: hero-pen-stroke 1.8s ease-in-out infinite;
     }
+    .hero-cooking[data-settling] .hero-magic-word {
+      color: inherit;
+      transition: color 480ms ease-out;
+    }
     .hero-cooking[data-requested] .hero-magic-word:nth-of-type(3n + 2) {
       animation-delay: 180ms;
     }
@@ -357,7 +360,11 @@
       animation: hero-pen-stroke 1.8s ease-in-out infinite;
     }
     .hero-rewrite-in {
-      animation: hero-rewrite-fade 500ms ease-out both;
+      animation: hero-rewrite-fade-in 500ms linear both;
+    }
+    .hero-rewrite-from {
+      display: block;
+      animation: hero-rewrite-fade-out 500ms linear both;
     }
     @supports (mask-image: linear-gradient(90deg, transparent, black)) {
       .hero-rewrite-in,
@@ -365,6 +372,7 @@
       .hero-rewrite-glint {
         mask-repeat: no-repeat;
         mask-size: 210% 100%;
+        mask-position: 0% 0;
         animation: hero-rewrite-sweep var(--hero-reveal-time)
           cubic-bezier(0.28, 0.16, 0.62, 0.94) both;
       }
@@ -372,7 +380,8 @@
         mask-image: linear-gradient(90deg, black 48.5%, transparent 50%);
       }
       .hero-rewrite-from {
-        display: block;
+        /* A fast second reply must start a fresh mask on the same sentence. */
+        animation-name: hero-rewrite-erase;
         mask-image: linear-gradient(90deg, transparent 50%, black 51.5%);
       }
       @media (forced-colors: none) {
@@ -415,7 +424,48 @@
               calc(var(--hero-reveal-time) * var(--travel)) linear
               calc(var(--hero-reveal-time) * var(--launch)) both;
           }
-          .hero-writing-flight svg {
+          .hero-guide-star {
+            position: absolute;
+            top: 0;
+            left: 0;
+            opacity: 0;
+            color: hsl(var(--primary));
+            offset-anchor: center;
+            offset-rotate: auto;
+          }
+          .hero-star-trail {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+            fill: none;
+            stroke: hsl(var(--primary));
+            stroke-linecap: round;
+          }
+          .hero-star-trail g {
+            opacity: 0;
+          }
+          .hero-star-trail use {
+            --tail: 15;
+            stroke-dasharray: 0 150 var(--tail) 0;
+            stroke-width: 2;
+            stroke-opacity: 0.5;
+          }
+          .hero-star-trail use:nth-child(2) {
+            --tail: 10;
+            stroke-width: 3;
+            stroke-opacity: 0.64;
+          }
+          .hero-star-trail use:nth-child(3) {
+            --tail: 5;
+            stroke-width: 4;
+            stroke-opacity: 0.82;
+          }
+          .hero-writing-flight[data-returning] .hero-star-trail use {
+            stroke-dasharray: var(--tail) 150;
+          }
+          .hero-guide-star svg {
             display: block;
             filter: drop-shadow(0 0 0.2em hsl(var(--primary) / 0.55));
           }
@@ -475,20 +525,24 @@
       transform: scale(1) rotate(0);
     }
   }
-  @keyframes hero-rewrite-fade {
+  @keyframes hero-rewrite-fade-in {
     from {
-      opacity: 0.8;
+      opacity: 0;
     }
+  }
+  @keyframes hero-rewrite-fade-out {
     to {
-      opacity: 1;
+      opacity: 0;
     }
   }
   @keyframes hero-rewrite-sweep {
     from {
       mask-position: 100% 0;
     }
-    to {
-      mask-position: 0% 0;
+  }
+  @keyframes hero-rewrite-erase {
+    from {
+      mask-position: 100% 0;
     }
   }
   @keyframes hero-logo-wiggle {
@@ -509,6 +563,192 @@
     }
     84% {
       transform: translateX(0) rotate(2deg);
+    }
+  }
+}
+
+@layer components {
+  .example-workspace {
+    --example-inset: clamp(1rem, 3vw, 1.75rem);
+    @apply mt-5 min-w-0 overflow-hidden rounded-2xl border border-primary/20 bg-card text-left;
+    box-shadow: 0 8px 28px -16px hsl(var(--primary) / 0.3);
+  }
+  .example-toolbar {
+    @apply flex flex-wrap items-center justify-between gap-x-1 gap-y-1 border-b border-primary/15 bg-primary/[0.035] px-2 py-1.5 sm:px-4;
+  }
+  .example-view {
+    @apply inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg border border-transparent px-1.5 text-sm font-medium text-muted-foreground transition-colors min-[380px]:px-2.5 sm:px-3;
+  }
+  .example-toolbar label:hover .example-view {
+    @apply text-foreground;
+  }
+  .example-toolbar input:checked + .example-view {
+    @apply border-primary/25 bg-card text-primary shadow-sm;
+  }
+  .example-toolbar input:focus-visible + .example-view {
+    @apply outline outline-2 outline-offset-1 outline-ring;
+  }
+  .example-toolbar .example-utility,
+  .example-setup .example-utility {
+    @apply ml-auto min-h-11 min-w-10 shrink-0 rounded-lg px-2 text-muted-foreground hover:bg-primary/5 hover:text-primary sm:px-3;
+  }
+  @media (max-width: 379px) {
+    .example-toolbar {
+      padding-inline: 0.375rem;
+    }
+    .example-toolbar,
+    .example-toolbar fieldset {
+      column-gap: 0;
+    }
+    .example-view {
+      padding-inline: 0.15rem;
+      font-size: 0.8125rem;
+    }
+  }
+  .example-source {
+    @apply m-0 min-w-0 overflow-x-auto whitespace-pre-wrap break-words py-5 font-code text-[13px] leading-relaxed focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:py-6 sm:text-sm md:whitespace-pre;
+    padding-inline: var(--example-inset);
+    background: #201a2a;
+    color: #f4eef9;
+    tab-size: 4;
+  }
+  .example-literal {
+    color: #b5e4d3;
+  }
+  .example-keyword {
+    color: #e0b5ff;
+  }
+  .example-setup,
+  .example-footer {
+    @apply flex gap-2 text-sm leading-relaxed text-muted-foreground;
+    padding-inline: var(--example-inset);
+  }
+  .example-setup {
+    @apply items-center border-b border-border bg-primary/[0.025] py-1.5;
+    overflow-wrap: anywhere;
+  }
+  .example-setup .example-utility {
+    @apply min-w-11;
+  }
+  .example-footer {
+    @apply flex-wrap items-center justify-between gap-x-4 gap-y-0 py-2;
+  }
+  .example-demo {
+    @apply grid min-w-0 md:grid-cols-[1.08fr_1fr];
+  }
+  .example-input-pane,
+  .example-output-pane {
+    @apply min-w-0 py-5 sm:py-6;
+    padding-inline: var(--example-inset);
+  }
+  .example-field-label,
+  .example-output-label {
+    @apply flex min-h-6 items-center gap-2 text-sm font-semibold text-foreground;
+  }
+  .example-field-hint {
+    @apply mt-1 text-sm leading-relaxed text-muted-foreground;
+  }
+  .example-field {
+    @apply mt-3 block min-h-11 w-full min-w-0 rounded-xl border border-foreground/20 bg-background/50 px-3 py-2 text-base text-foreground focus-visible:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring;
+  }
+  input.example-field {
+    @apply font-code;
+  }
+  .example-actions {
+    @apply mt-4 flex flex-wrap items-center gap-x-3 gap-y-2;
+  }
+  .example-model-note {
+    @apply min-w-0 flex-[1_1_5rem] text-xs leading-relaxed text-muted-foreground;
+  }
+  .example-output-pane {
+    @apply min-h-32 border-t border-primary/15 bg-primary/[0.045] md:border-l md:border-t-0;
+  }
+  .example-output-label svg {
+    @apply text-primary;
+  }
+  .example-response {
+    @apply mt-3 min-w-0;
+  }
+  .example-output,
+  .example-error {
+    @apply block text-sm leading-relaxed text-muted-foreground;
+    overflow-wrap: anywhere;
+  }
+  .example-output[data-value] {
+    @apply font-code text-2xl font-semibold leading-snug text-primary;
+  }
+  .example-output[data-value][data-kind='viberetry'] {
+    @apply font-body text-base font-medium leading-relaxed text-foreground;
+  }
+  .example-response .example-error {
+    @apply flex items-start gap-2 text-foreground;
+  }
+  .example-error svg {
+    @apply text-destructive;
+  }
+  .example-activity {
+    @apply mr-2 inline-flex h-4 items-center gap-[3px] align-[-0.125em] text-primary;
+  }
+  .example-activity i {
+    @apply block h-2 w-[3px] rounded-full bg-current;
+  }
+  .example-activity i:nth-child(2) {
+    height: 0.85rem;
+  }
+  .example-transfer {
+    @apply mt-3 flex items-center gap-3 text-xs font-medium tabular-nums text-primary;
+  }
+  .example-transfer progress {
+    @apply h-1.5 min-w-0 flex-1 overflow-hidden rounded-full border-0 bg-primary/15 accent-primary;
+    appearance: none;
+  }
+  .example-transfer progress::-webkit-progress-bar {
+    @apply rounded-full bg-primary/15;
+  }
+  .example-transfer progress::-webkit-progress-value {
+    @apply rounded-full bg-primary;
+  }
+  .example-transfer progress::-moz-progress-bar {
+    @apply rounded-full bg-primary;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .example-activity i {
+      animation: example-model-working 960ms ease-in-out infinite alternate;
+    }
+    .example-activity i:nth-child(2) {
+      animation-delay: -640ms;
+    }
+    .example-activity i:nth-child(3) {
+      animation-delay: -320ms;
+    }
+    .example-output[data-value] {
+      animation: example-answer-in 260ms ease-out both;
+    }
+  }
+  @keyframes example-model-working {
+    from {
+      transform: scaleY(0.45);
+    }
+    to {
+      transform: scaleY(1.2);
+    }
+  }
+  @keyframes example-answer-in {
+    from {
+      opacity: 0.35;
+      transform: translateY(3px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @media (forced-colors: active) {
+    .example-activity i {
+      background: CanvasText;
+    }
+    .example-transfer progress {
+      appearance: auto;
     }
   }
 }

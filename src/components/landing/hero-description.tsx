@@ -5,8 +5,9 @@ import { PenLine, Sparkles } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useVisibleMotion } from '@/hooks/use-visible-motion'
 import { DemoFailure } from '@/lib/demo/session'
-import type { DescriptionRequest } from '@/lib/demo/protocol'
+import type { DemoRequest, DescriptionRequest } from '@/lib/demo/protocol'
 import { useLocalDemos } from './local-demo-provider'
+import { HeroGuideStar } from './hero-ink-flight'
 import { HeroRewriteText } from './hero-rewrite-text'
 
 const readingTime = 30_000
@@ -15,11 +16,13 @@ const readingTime = 30_000
 export function HeroDescription({
   request,
   fromLogo,
+  generated,
   onLineChange,
 }: {
   request: DescriptionRequest
   fromLogo: boolean
-  onLineChange: (text: string, fromLogo: boolean) => void
+  generated: boolean
+  onLineChange: (text: string | null, fromLogo: boolean) => void
 }) {
   const { locale, input: original } = request
   const line = request.recent?.[0] ?? ''
@@ -32,6 +35,8 @@ export function HeroDescription({
   const visible = useVisibleMotion(region, eligible)
   const [heldIntro, setHeldIntro] = useState<string | null>(null)
   const paused = heldIntro !== null
+  const declined = useRef(0)
+  const settledManualRequest = useRef<DemoRequest>()
   const resumeRequested = useRef(false)
   const creditId = useId()
   const [creditState, setCreditState] = useState<
@@ -44,9 +49,12 @@ export function HeroDescription({
   const requested = activeKind === 'hero' && Boolean(last)
   const working = requested || activeKind === 'description'
   const result = last?.result
-  const manualStopped = Boolean(
-    last?.error || (result?.kind === 'description' && result.value === null)
-  )
+  const [returnedGuide, setReturnedGuide] = useState<DemoRequest>()
+  const guideRun =
+    visible && last && !result && (!last.error || last.error === 'cancelled')
+      ? last
+      : undefined
+  const manualStopped = Boolean(last?.error)
   const canRotate = Boolean(session && visible && !manualStopped)
   const credit = t('descriptionCredit')
   const controlClass =
@@ -74,9 +82,13 @@ export function HeroDescription({
   }, [showCredit])
 
   useEffect(() => {
-    if (result?.kind === 'description' && result.value)
-      onLineChange(result.value, true)
-  }, [result, onLineChange])
+    if (!last || settledManualRequest.current === last.request) return
+    if (result?.kind !== 'description' && !last.error) return
+    settledManualRequest.current = last.request
+    if (last.error === 'cancelled' || last.error === 'busy') return
+    declined.current = 0
+    onLineChange(result?.kind === 'description' ? result.value : null, true)
+  }, [last, result, onLineChange])
 
   useEffect(() => {
     const resume = resumeRequested.current
@@ -84,21 +96,15 @@ export function HeroDescription({
     if (!session || !suspend || !visible || paused || manualStopped) return
     let retired = false
     let pending = false
-    let declined = false
     let timer: number | undefined
     const generate = async () => {
       pending = true
       try {
         const result = await session.run(request)
         if (retired || result.kind !== 'description') return
-        if (result.value !== null) {
-          onLineChange(result.value, false)
-        } else if (declined) {
-          suspend()
-        } else {
-          declined = true
-          timer = window.setTimeout(generate, readingTime)
-        }
+        onLineChange(result.value, false)
+        declined.current = result.value === null ? declined.current + 1 : 0
+        if (declined.current >= 2) suspend()
       } catch (error) {
         if (retired) return
         if (
@@ -107,6 +113,7 @@ export function HeroDescription({
         ) {
           timer = window.setTimeout(generate, readingTime)
         } else {
+          onLineChange(null, false)
           suspend(error instanceof DemoFailure ? error.reason : 'run')
         }
       } finally {
@@ -143,11 +150,19 @@ export function HeroDescription({
           original={original}
           line={line}
           locale={locale}
-          animate={visible && (requested || line !== heldIntro)}
+          animate={visible}
+          held={line === heldIntro}
           working={working}
           requested={requested}
           fromLogo={fromLogo}
         />
+        {guideRun && guideRun.request !== returnedGuide && (
+          <HeroGuideStar
+            request={guideRun.request}
+            returning={guideRun.error === 'cancelled'}
+            onReturned={setReturnedGuide}
+          />
+        )}
       </p>
       <div
         className="text-xs leading-4 text-muted-foreground"
@@ -159,41 +174,44 @@ export function HeroDescription({
         }}
       >
         <div className="flex min-h-[var(--credit-target)] items-center justify-center">
-          {requested ? (
+          {requested && state?.phase === 'running' ? (
             <span aria-hidden="true" className="hero-writing-cue">
               <PenLine size={16} />
-              {t(
-                state?.phase === 'running' ? 'logo.writing' : 'logo.preparing'
-              )}
+              {t('logo.writing')}
             </span>
           ) : (
+            !requested &&
             line && (
               <>
-                <button
-                  type="button"
-                  className={controlClass}
-                  aria-label={credit}
-                  aria-controls={creditId}
-                  aria-expanded={showCredit}
-                  onPointerEnter={(event) => {
-                    if (event.pointerType === 'mouse') previewCredit()
-                  }}
-                  onFocus={previewCredit}
-                  onBlur={() => setCreditState('closed')}
-                  onClick={() =>
-                    setCreditState((current) =>
-                      current === 'pinned' ? 'closed' : 'pinned'
-                    )
-                  }
-                >
-                  <Sparkles size={13} aria-hidden="true" /> VibeGen
-                </button>
+                {generated && (
+                  <button
+                    type="button"
+                    className={controlClass}
+                    aria-label={credit}
+                    aria-controls={creditId}
+                    aria-expanded={showCredit}
+                    onPointerEnter={(event) => {
+                      if (event.pointerType === 'mouse') previewCredit()
+                    }}
+                    onFocus={previewCredit}
+                    onBlur={() => setCreditState('closed')}
+                    onClick={() =>
+                      setCreditState((current) =>
+                        current === 'pinned' ? 'closed' : 'pinned'
+                      )
+                    }
+                  >
+                    <Sparkles size={13} aria-hidden="true" /> VibeGen
+                  </button>
+                )}
                 {canRotate && (
                   <>
-                    <span
-                      aria-hidden="true"
-                      className="h-3 w-px bg-muted-foreground/40"
-                    />
+                    {generated && (
+                      <span
+                        aria-hidden="true"
+                        className="h-3 w-px bg-muted-foreground/40"
+                      />
+                    )}
                     <button
                       type="button"
                       role="switch"
@@ -217,7 +235,7 @@ export function HeroDescription({
           )}
         </div>
         <div className="min-h-4">
-          {line && !requested && (
+          {generated && !requested && (
             <p
               id={creditId}
               role="tooltip"

@@ -2,6 +2,7 @@ import {
   usesCachedModelOnly,
   type DemoRequest,
   type DemoResult,
+  type DescriptionRequest,
   type WorkerReply,
 } from './protocol'
 
@@ -14,6 +15,7 @@ export type DemoState =
 type FailureReason = 'busy' | 'load' | 'run' | 'timeout' | 'cancelled'
 const loadInactivityMs = 10 * 60_000
 const runTimeoutMs = 90_000
+const heroInferenceTimeoutMs = 12_000
 
 /** Identifies failures the UI can explain in the visitor's language. */
 export class DemoFailure extends Error {
@@ -35,6 +37,12 @@ export class LocalDemoSession {
   private worker?: Worker
   private reject?: (reason: DemoFailure) => void
   private activeKind?: ActiveKind
+  private background?: {
+    request: DescriptionRequest
+    result: Promise<DemoResult>
+    claimed: boolean
+  }
+  private progress = 0
   private warm = false
   private timer?: ReturnType<typeof setTimeout>
 
@@ -49,6 +57,27 @@ export class LocalDemoSession {
     return this.reject !== undefined
   }
 
+  /** A logo click can take ownership of the same cached rewrite already in flight. */
+  claimDescription(request: DescriptionRequest) {
+    const pending = this.background
+    if (
+      !pending ||
+      this.activeKind !== 'description' ||
+      pending.request.locale !== request.locale ||
+      pending.request.input !== request.input ||
+      pending.request.recent !== request.recent
+    )
+      return
+    pending.claimed = true
+    this.activeKind = 'hero'
+    this.onChange(
+      this.warm
+        ? { phase: 'running', kind: 'hero' }
+        : { phase: 'loading', kind: 'hero', progress: this.progress }
+    )
+    return pending.result
+  }
+
   /** A manual example or a hidden hero can interrupt only the background request. */
   cancelDescription() {
     if (this.activeKind === 'description') this.close('cancelled')
@@ -59,6 +88,7 @@ export class LocalDemoSession {
     clearTimeout(this.timer)
     this.worker?.terminate()
     this.worker = undefined
+    this.background = undefined
     this.activeKind = undefined
     this.warm = false
     this.reject?.(new DemoFailure(reason))
@@ -77,10 +107,12 @@ export class LocalDemoSession {
     const loadTimeout = usesCachedModelOnly(request)
       ? runTimeoutMs
       : loadInactivityMs
-    return new Promise((resolve, reject) => {
+    const inferenceTimeout =
+      request.kind === 'description' ? heroInferenceTimeoutMs : runTimeoutMs
+    const result = new Promise<DemoResult>((resolve, reject) => {
       this.activeKind = kind
       this.reject = reject
-      let lastProgress = 0
+      this.progress = 0
       const armTimeout = (ms: number) => {
         clearTimeout(this.timer)
         this.timer = setTimeout(() => this.close('timeout'), ms)
@@ -92,22 +124,26 @@ export class LocalDemoSession {
             ? { phase: 'running', kind }
             : { phase: 'loading', kind, progress: 0 }
         )
-        armTimeout(this.warm ? runTimeoutMs : loadTimeout)
+        armTimeout(this.warm ? inferenceTimeout : loadTimeout)
         worker.onmessage = ({ data }: MessageEvent<WorkerReply>) => {
           if (this.reject !== reject) return
           switch (data.type) {
             case 'progress': {
               const progress = Math.min(1, Math.max(0, data.progress || 0))
-              if (this.warm || progress === lastProgress) break
-              lastProgress = progress
+              if (this.warm || progress === this.progress) break
+              this.progress = progress
               armTimeout(loadTimeout)
-              this.onChange({ phase: 'loading', kind, progress })
+              this.onChange({
+                phase: 'loading',
+                kind: this.activeKind ?? kind,
+                progress,
+              })
               break
             }
             case 'ready':
               this.warm = true
-              this.onChange({ phase: 'running', kind })
-              armTimeout(runTimeoutMs)
+              this.onChange({ phase: 'running', kind: this.activeKind ?? kind })
+              armTimeout(inferenceTimeout)
               break
             case 'error':
               this.close(data.stage)
@@ -119,6 +155,7 @@ export class LocalDemoSession {
               }
               clearTimeout(this.timer)
               this.warm = true
+              this.background = undefined
               this.activeKind = undefined
               this.reject = undefined
               this.onChange({ phase: 'ready' })
@@ -135,5 +172,13 @@ export class LocalDemoSession {
         this.close(this.warm ? 'run' : 'load')
       }
     })
+    if (request.kind === 'description' && this.activeKind === 'description') {
+      const pending = { request, result, claimed: false }
+      this.background = pending
+      return result.finally(() => {
+        if (pending.claimed) throw new DemoFailure('cancelled')
+      })
+    }
+    return result
   }
 }

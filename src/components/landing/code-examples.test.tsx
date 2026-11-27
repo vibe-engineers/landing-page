@@ -40,11 +40,6 @@ test('shows one example, copies its exact source, and keeps the language across 
     for (const tool of tools) {
       await user.click(screen.getByRole('tab', { name: tool.name }))
       const panel = screen.getByRole('tabpanel', { name: tool.name })
-      const install =
-        language === 'Python'
-          ? `python -m pip install ${tool.name} google-genai`
-          : `npm install @vibe-engineers/${tool.name} @google/genai`
-      expect(screen.getByText(install)).toBeVisible()
       expect(screen.getAllByRole('tabpanel')).toHaveLength(1)
       expect(panel.querySelector('code')?.textContent).toBe(
         codeExamples[tool.name][language]
@@ -115,18 +110,54 @@ test('records a tab selected on the unlinked homepage without losing its query',
   expect(window.location.hash).toBe('#example-vibegen')
 })
 
-test('gives a manual fallback when clipboard access is denied', async () => {
-  const user = renderExamples()
-  vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(
-    new Error('denied')
-  )
-  await user.click(screen.getByRole('button', { name: 'Copy code' }))
-  expect(toast).toHaveBeenCalledWith({
-    title: en.codeExamples.copyError.title,
-    description: en.codeExamples.copyError.description,
-    variant: 'destructive',
-  })
-})
+test.each([
+  ['en', 'Python', 'Copy install command'],
+  ['zh', 'TypeScript', '复制安装命令'],
+] as const)(
+  'shows and copies only the selected package’s install command in %s (%s)',
+  async (locale, language, label) => {
+    const user = renderExamples(locale)
+    const copy = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+    const messages = (locale === 'en' ? en : zh).codeExamples
+    await user.click(screen.getByRole('radio', { name: language }))
+    for (const tool of tools) {
+      await user.click(screen.getByRole('tab', { name: tool.name }))
+      const panel = within(screen.getByRole('tabpanel', { name: tool.name }))
+      const command =
+        language === 'Python'
+          ? `python -m pip install ${tool.name}`
+          : `npm install @vibe-engineers/${tool.name}`
+      expect(panel.getByText(command)).toBeVisible()
+      expect(panel.queryByText(/^(GEMINI|OPENAI)_API_KEY$/)).toBeNull()
+      const action = panel.getByRole('button', { name: label })
+      act(() => action.focus())
+      await user.keyboard('{Enter}')
+      expect(copy).toHaveBeenLastCalledWith(command)
+      expect(action).toHaveAccessibleName(messages.copied.title)
+      expect(action).toHaveFocus()
+      expect(screen.getByRole('button', { name: messages.copy })).toBeVisible()
+      expect(screen.getByRole('status')).toHaveTextContent(tool.name)
+    }
+  }
+)
+
+test.each(['Copy code', 'Copy install command'])(
+  'gives a manual fallback when %s is denied',
+  async (label) => {
+    const user = renderExamples()
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(
+      new Error('denied')
+    )
+    const button = screen.getByRole('button', { name: label })
+    await user.click(button)
+    expect(button).toHaveAccessibleName(label)
+    expect(toast).toHaveBeenCalledWith({
+      title: en.codeExamples.copyError.title,
+      description: en.codeExamples.copyError.description,
+      variant: 'destructive',
+    })
+  }
+)
 
 test('remembers a chosen programming language when the site locale changes', async () => {
   const user = renderExamples()

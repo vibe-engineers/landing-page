@@ -124,6 +124,27 @@ test('a stalled cache-only startup releases the worker without waiting for a dow
   await rejected
 })
 
+test('only the logo receives the outcome of a background rewrite it takes over', async () => {
+  vi.useFakeTimers()
+  const { session, emit, worker } = setup()
+  const request = {
+    kind: 'description',
+    locale: 'en',
+    input: 'Intro.',
+  } as const
+  const background = session.run(request)
+  const retired = expect(background).rejects.toMatchObject({
+    reason: 'cancelled',
+  })
+  expect(session.claimDescription({ ...request, locale: 'zh' })).toBeUndefined()
+  const manual = session.claimDescription(request)
+  session.cancelDescription()
+  emit({ type: 'result', result: { kind: 'description', value: null } })
+  await expect(manual).resolves.toEqual({ kind: 'description', value: null })
+  await retired
+  expect(worker.postMessage).toHaveBeenCalledTimes(1)
+})
+
 test('a requested hero download gets the foreground timeout and survives background cancellation', async () => {
   vi.useFakeTimers()
   const { session, worker, change, emit } = setup()

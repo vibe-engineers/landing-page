@@ -17,6 +17,14 @@
   "hero": {
     "tagline": "将 Vibe 带入您的代码。",
     "subcopy": "用 Python 或 TypeScript，让 AI 判断条件、生成函数返回值，或决定是否重试。",
+    "fallbacks": [
+      "写 Python 或 TypeScript 时，可以把条件判断、函数返回值和重试决策交给 AI。",
+      "这个条件成立吗，函数又该返回什么？在 Python 或 TypeScript 里，AI 可以帮你回答，也能判断要不要重试。",
+      "在 Python 和 TypeScript 中，AI 都能做三件事：检查条件、生成函数返回值、决定何时重试。",
+      "调用失败，要不要再试一次？用 Python 或 TypeScript 时，除了重试决策，你也可以让 AI 判断条件、给出函数结果。",
+      "从判断一个条件，到给出函数返回值，再到决定是否重试，AI 都能在你的 Python 或 TypeScript 代码里帮忙。",
+      "让 AI 为 Python 或 TypeScript 函数生成返回值，也让它帮你检查条件、判断是否值得再试一次。"
+    ],
     "primaryCta": "我们的 Vibe 工具包",
     "secondaryCta": "和我们一起 Vibe",
     "descriptionCredit": "VibeGen 用浏览器中的模型改写了这句话。",
@@ -25,17 +33,18 @@
     "autoRewriteOff": "关",
     "logo": {
       "hint": "一起 Vibe",
+      "clickMe": "点我",
+      "tapMe": "轻点我",
       "options": "一起 Vibe，让 VibeGen 改写简介",
       "invite": "点一下，看看 VibeGen 的魔法！",
-      "halt": "点一下，收起魔法！",
-      "preparing": "正在准备浏览器模型…",
+      "stirring": "正在搅拌魔法药水……",
+      "sprinkling": "正在撒一点魔法……",
+      "again": "再点一下，看看魔法！",
+      "stopHint": "再次激活即可停止改写。",
       "writing": "VibeGen 正在改写这句话…",
-      "progress": "模型文件加载进度",
       "occupied": "模型使用中",
       "wait": "另一个示例正在运行",
       "stopped": "已取消 · 再试一次",
-      "loadFailed": "模型加载失败 · 重试",
-      "retry": "暂未生成新简介 · 重试",
       "updated": "VibeGen 已改写简介。{line}"
     }
   },
@@ -98,18 +107,20 @@
   },
   "localDemo": {
     "mode": "浏览器演示",
+    "stopOther": "停止{tool}",
+    "heroOwner": "首页简介改写",
     "views": "示例视图",
-    "intro": "使用设备上的模型体验 TypeScript 工具包。输入内容只在当前标签页内处理。",
-    "download": "首次使用可能需要下载 Qwen2.5（约 900 MB）。所有浏览器演示共用这个模型。",
+    "intro": "查看示例代码，或直接在本机运行 TypeScript 演示。",
+    "download": "首次下载约 900 MB。",
     "checkingCache": "正在检查本设备上是否已有模型…",
     "offlineDownload": "目前处于离线状态。请联网后下载模型（约 900 MB）。",
     "loadRun": "加载模型并运行",
     "run": "运行示例",
     "stop": "停止",
-    "busy": "另一个演示正在使用模型。",
+    "busy": "{tool} 正在使用模型。",
     "loading": "正在准备本地模型…",
     "loadingFiles": "正在加载模型文件…",
-    "running": "正在本设备上运行…",
+    "empty": "运行示例即可查看结果。",
     "result": "结果",
     "browserCode": "查看 {tool} 的浏览器示例代码",
     "guide": "浏览器指南",
@@ -117,20 +128,23 @@
     "declined": "模型决定停止，共尝试 {attempts} 次。",
     "stopped": "模型决定重试一次，尝试 {attempts} 次后仍无法读取报告。",
     "vibechecks": {
+      "running": "正在判断陈述是否成立…",
       "label": "陈述",
       "initial": "冰是冷的。",
-      "hint": "试着修改这句话。VibeChecks 会让模型判断真假。"
+      "hint": "让模型判断这句话是否成立。"
     },
     "vibegen": {
+      "running": "正在生成反义词…",
       "label": "词语",
       "initial": "热",
-      "hint": "给 VibeGen 一个词，它生成的函数会返回一个反义词。"
+      "hint": "输入一个词，看看它的反义词。"
     },
     "viberetry": {
+      "running": "正在判断是否重试…",
       "label": "模拟故障",
-      "transient": "报告还在写入中",
-      "permanent": "没有读取报告的权限",
-      "hint": "第一次读取会失败。VibeRetry 会让模型决定是否再试一次。"
+      "transient": "报告仍在写入中",
+      "permanent": "读取权限被拒绝",
+      "hint": "首次读取会失败。让模型判断是否重试。"
     },
     "error": {
       "load": "模型加载失败。请检查网络连接和可用存储空间，然后重试。",
@@ -140,12 +154,14 @@
     }
   },
   "codeExamples": {
+    "intro": "查看各个工具的 Python 或 TypeScript 示例。",
     "title": "亲眼见证 Vibe 的实际表现",
-    "subtitle": "运行 <code>{install}</code> 并设置 <code>GEMINI_API_KEY</code>，即可尝试这个 Gemini 示例。",
     "copy": "复制代码",
+    "copyInstall": "复制安装命令",
     "copied": {
       "title": "已复制",
-      "description": "已复制 {tool} 的 {language} 示例。"
+      "description": "已复制 {tool} 的 {language} 示例。",
+      "installDescription": "已复制 {tool} 的 {language} 安装命令。"
     },
     "vibechecks": {
       "label": "vibechecks",
@@ -164,8 +180,8 @@
     "languageLabel": "编程语言",
     "packageLink": "在 {registry} 上查看 {tool}",
     "copyError": {
-      "title": "未能复制代码",
-      "description": "请选中代码并手动复制。"
+      "title": "未能复制到剪贴板",
+      "description": "请选中文字并手动复制。"
     }
   },
   "notice": {
@@ -200,7 +216,7 @@
     },
     "q5": {
       "question": "如何开始体验“感觉”驱动的代码？",
-      "answer": "如果设备支持，点击首页标志上的「一起 Vibe」，就可以让 VibeGen 在你的浏览器里写一段新的开场白。如果需要下载模型，页面会先显示大小（约 900 MB），由你确认。你也可以在示例中尝试自己的输入，或复制 Python 或 TypeScript 代码。"
+      "answer": "如果设备支持，点击首页标志上的「一起 Vibe」，就可以让 VibeGen 在你的浏览器里写一段新的开场白。再次点击即可停止改写，保留当前的开场白。你也可以在示例中尝试自己的输入，或复制 Python 或 TypeScript 代码。"
     },
     "q6": {
       "question": "这些工具是开源的吗？",

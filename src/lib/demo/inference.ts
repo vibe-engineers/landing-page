@@ -29,7 +29,7 @@ interface DemoEngine {
 
 type Sampling = Pick<
   ChatCompletionRequestNonStreaming,
-  'temperature' | 'max_tokens' | 'response_format' | 'stop'
+  'temperature' | 'max_tokens' | 'response_format'
 >
 
 const timeout = 90_000
@@ -58,21 +58,27 @@ const descriptionFacts = {
     languages:
       /\b(?:Python (?:or|and) TypeScript|TypeScript (?:or|and) Python)\b/i,
     support:
-      /\b(?:work(?:s)? (?:in|with)|(?:are|is) supported|available in)\b/i,
+      /\b(?:work(?:s|ing)? (?:in|with)|supports? (?:both )?(?:Python|TypeScript)|(?:are|is) supported|available in)\b/i,
     instructions:
-      /\b(?:complete the (?:introduction|opening)|function signature|this (?:sentence|docstring))\b/i,
+      /^(?:introduction|intro|source|answer|rewrite|caption):|\b(?:complete the (?:introduction|opening)|function signature|(?:source|input|this) (?:text|sentence|docstring)|(?:rewrite|rephrase) the|the text (?:explains|describes))\b/i,
+    deniedCapability:
+      /\b(?:cannot|can['’]t|does not|doesn['’]t|never) (?:check|test|evaluate|generate|supply|provide|decide|retry)\b/i,
     ai: /\b(?:AI|artificial intelligence|language models?|LLMs?)\b/i,
     jobs: [
       /\b(?:conditions?|conditionals?|branches|branching|predicates?|if statements?|true or false)\b/i,
-      /\b(?:return values?|function (?:results?|outputs?|returns?)|(?:results?|outputs?) (?:of|from|for) functions?|fill(?:s|ing)? in (?:function stubs|functions))\b/i,
+      /\b(?:return values?|function (?:results?|outputs?|returns?)|(?:results?|outputs?) (?:of|from|for) functions?|fill(?:s|ing)? (?:in )?(?:function stubs|functions))\b/i,
       /\b(?:retry|retries|retrying|try again|another attempt)\b/i,
     ],
   },
   zh: {
     languages:
       /(?:Python\s*(?:或(?:者)?|还是|和|与|及|、)\s*TypeScript|TypeScript\s*(?:或(?:者)?|还是|和|与|及|、)\s*Python)/i,
-    support: /都(?:可|能|支持|适用)|均(?:可|能|支持|适用)/,
-    instructions: /这段(?:简短的?)?代码|函数签名|续写|文案/,
+    support:
+      /(?:都|均)(?:可|能|支持|适用)|(?:支持|适用于)\s*(?:Python|TypeScript)/i,
+    instructions:
+      /这段(?:简短的?)?代码|函数签名|续写|文案|^(?:简介|描述|改写|原文|答案)[：:]/,
+    deniedCapability:
+      /(?:无法|不能|不会)(?:检查|判断|生成|决定|重试)|(?:实现|编写|生成)\s*AI\s*(?:来|功能|判断|[，,])/i,
     ai: /AI|人工智能|模型/i,
     jobs: [
       /条件|分支|真假/,
@@ -114,9 +120,20 @@ function comparable(text: string) {
 }
 
 /** A few synonym swaps can look like the same sentence, in either script. */
-function repeatsLine(text: string, original: string) {
-  const a = comparable(text)
-  const b = comparable(original)
+function repeatsLine(
+  text: string,
+  original: string,
+  locale: DescriptionRequest['locale']
+) {
+  // Required product names are especially long relative to a Chinese sentence.
+  const normalize = (line: string) =>
+    locale === 'zh'
+      ? comparable(line).replace(/python|typescript/g, (name) =>
+          name === 'python' ? 'π' : 'τ'
+        )
+      : comparable(line)
+  const a = normalize(text)
+  const b = normalize(original)
   if (a === b) return true
   const maxEdits = Math.floor(Math.max(a.length, b.length) * 0.22)
   if (Math.abs(a.length - b.length) > maxEdits) return false
@@ -191,75 +208,31 @@ async function generateAntonym(
 
 const writing = {
   en: {
-    brief:
-      'Complete the opening as one clear sentence for developers. In Python or TypeScript, AI can check conditions, supply function return values and decide whether to retry. Include all three jobs and both languages in at most 24 words.',
-    openings: [
-      'Can AI check conditions',
-      'Let AI decide when to retry',
-      'Ask AI for function results',
-      'With AI',
-      'Give AI',
-      'Why ask AI',
-    ],
-    guidedBrief:
-      'Describe all three toolkit features in a fresh order. Keep both languages together.',
     system:
-      'You are a technical editor. Return only the finished line for the homepage.',
-    forms: {
-      action: 'subject jobs place "."',
-      location: 'where ", " subject jobs "."',
-      question: 'question jobs place "?"',
-      pair: 'question first "? It can also " second " and " third place "."',
-    },
-    grammar: [
-      'subject ::= "AI can " | "Ask AI to " | "Let AI " | "Your code can ask AI to "',
-      'question ::= "Could AI " | "Can AI " | "What if your code could use AI to "',
-      'where ::= "In " languages | "With " languages',
-      'place ::= " in " languages | " with " languages',
-      'languages ::= "Python or TypeScript" | "TypeScript or Python" | "Python and TypeScript"',
-      'check ::= ("check" | "evaluate" | "test") (" conditions" | " a condition")',
-      'value ::= ("supply" | "generate" | "provide") (" function results" | " return values" | " function outputs")',
-      'retry ::= ("choose" | "decide" | "determine") (" when to retry" | " whether to retry" | " when to try again")',
+      'You turn product notes into short, direct English sentences. Address a developer. Return just the sentence.',
+    brief:
+      'Express all the notes as one natural sentence under 24 words. AI performs all three jobs. Use a different sentence structure from the source.',
+    facts: [
+      'checking conditions',
+      'generating function return values',
+      'deciding when to retry',
     ],
-    join: ['", "', '", and "'],
   },
   zh: {
-    brief:
-      '续写开头，为开发者写一句简体中文简介。无论是 Python 还是 TypeScript，AI 都可以检查条件、生成函数返回值、判断是否重试。保留这三个用途和两种语言。',
-    openings: [
-      '让 AI 判断是否重试',
-      '有了 AI',
-      '把条件交给 AI',
-      '请 AI 给出函数返回值',
-      '为什么让 AI',
-      '借助 AI',
-    ],
-    guidedBrief: '换个顺序说明三个用途，把两种语言放在一起。',
     system:
-      '你是技术编辑，根据函数参数续写一句自然的简体中文。只返回写好的简介。',
-    forms: {
-      action: 'subject jobs place "。"',
-      location: 'where "，" subject jobs "。"',
-      question: 'question jobs "吗？"',
-      pair: '"要让 AI " first "吗？在 " languages " 中，它还能" second "，并" third "。"',
-    },
-    grammar: [
-      'subject ::= "AI 可以" | "让 AI " | "借助 AI 来" | "请 AI "',
-      'question ::= "AI 能在 " languages " 中" | "可以用 AI 在 " languages " 中"',
-      'where ::= "写 " languages " 时" | "在 " languages " 中" | "用 " languages',
-      'place ::= "，这些功能在 " languages " 中都能用"',
-      'languages ::= "Python 或 TypeScript" | "TypeScript 或 Python" | "Python 和 TypeScript"',
-      'check ::= ("判断" | "检查" | "检验") ("条件" | "分支条件")',
-      'value ::= ("生成" | "给出" | "提供") ("函数返回值" | "函数结果")',
-      'retry ::= ("判断" | "决定") ("何时" | "是否" | "要不要") ("重试" | "再试一次")',
-    ],
-    join: ['"、"', '"，并"'],
+      '你写简洁自然的中文技术介绍。Python 和 TypeScript 开发者可以把这三件事交给 AI。只输出介绍本身。',
+    brief:
+      '把所有要点连成一句自然的中文。三件事都由 AI 完成。换个语序，不要照抄原句，不超过 80 字。',
+    facts: ['判断条件', '生成函数返回值', '判断何时重试'],
   },
 }
 
-/** Checks the facts, language and length before letting the model replace the supporting paragraph. */
-function isFreshDescription(value: string, request: DescriptionRequest) {
-  const { ai, jobs, languages, instructions, support } =
+/** Accept only a fresh, complete line that still describes the toolkit. */
+function usableDescription(
+  value: string,
+  request: DescriptionRequest
+): boolean {
+  const { ai, jobs, languages, instructions, deniedCapability, support } =
     descriptionFacts[request.locale]
   const words = value.split(/\s+/).length
   const localized =
@@ -267,142 +240,82 @@ function isFreshDescription(value: string, request: DescriptionRequest) {
       ? (value.match(/\p{Script=Han}/gu)?.length ?? 0) >= 8 &&
         value.length <= 80
       : !/\p{Script=Han}/u.test(value) && words >= 8 && words <= 25
-  return (
-    localized &&
-    value.length <= 140 &&
-    languages.test(value) &&
-    ai.test(value) &&
-    !instructions.test(value) &&
-    !/\b([a-z]+(?: [a-z]+){3})\b.*\b\1\b/iu.test(
+  if (
+    !localized ||
+    value.length > inputLimits.description ||
+    instructions.test(value) ||
+    deniedCapability.test(value) ||
+    /\b([a-z]+(?: [a-z]+){3})\b.*\b\1\b/iu.test(
       value.replace(/[^a-z]+/gi, ' ')
-    ) &&
-    !/([\p{Script=Han}]{5}).*\1/u.test(value) &&
-    jobs.every((job) => job.test(value)) &&
-    introSentences(value, request.locale).every(
+    ) ||
+    /([\p{Script=Han}]{5}).*\1/u.test(value)
+  )
+    return false
+
+  if (![ai, languages, ...jobs].every((pattern) => pattern.test(value)))
+    return false
+
+  if (
+    /[:：]/u.test(value) &&
+    ![ai, languages, ...jobs].some((fact) =>
+      fact.test(value.split(/[:：]/u, 1)[0])
+    )
+  )
+    return false
+
+  if (
+    !introSentences(value, request.locale).every(
       (sentence) =>
-        /^[A-Za-z\p{Script=Han} ,，、'’-]+[.!?。！？] *$/u.test(sentence) &&
+        /^[A-Za-z\p{Script=Han} ,，、：:—–'’-]+[.!?。！？] *$/u.test(
+          sentence
+        ) &&
         (jobs.some((job) => job.test(sentence)) ||
           (languages.test(sentence) && support.test(sentence)))
-    ) &&
-    !repeatsLine(value, request.input) &&
-    !request.recent?.some((earlier) => repeatsLine(value, earlier))
+    )
+  )
+    return false
+
+  return ![request.input, ...(request.recent ?? [])].some((line) =>
+    repeatsLine(value, line, request.locale)
   )
 }
 
-const jobOrders = [
-  [0, 1, 2],
-  [0, 2, 1],
-  [1, 0, 2],
-  [1, 2, 0],
-  [2, 0, 1],
-  [2, 1, 0],
-]
-const jobNames = ['check', 'value', 'retry']
-const sentenceForms = ['action', 'location', 'question', 'pair'] as const
-
-/** The small model sometimes drops a fact. Give it a fresh order for the same three jobs. */
-function guidedDescription(request: DescriptionRequest) {
-  const style = writing[request.locale]
-  const { jobs, ai, languages } = descriptionFacts[request.locale]
-  const lines = request.recent?.length ? request.recent : [request.input]
-  const seen = lines.map((line) =>
-    jobs
-      .map((job, index) => ({ index, offset: line.search(job) }))
-      .sort((a, b) => a.offset - b.offset)
-      .map((job) => job.index)
-      .join(',')
-  )
-  // Six possible orders and at most five recent lines leave at least one unused order.
-  const unused = jobOrders.filter((order) => !seen.includes(order.join(',')))
-  const order = unused[Math.floor(Math.random() * unused.length)]
-  const [first, second, third] = order.map((index) => jobNames[index])
-  const sequence = `jobs ::= ${first} ${style.join[0]} ${second} ${style.join[1]} ${third}`
-  const recentForms = lines.slice(0, 3).map((line) => {
-    if (introSentences(line, request.locale).length > 1) return 'pair'
-    if (/[?？]$/u.test(line)) return 'question'
-    return line.search(languages) < line.search(ai) ? 'location' : 'action'
-  })
-  const forms = sentenceForms.filter((form) => !recentForms.includes(form))
-  const form = forms[Math.floor(Math.random() * forms.length)]
-  const grammar = [
-    'root ::= ' + style.forms[form],
-    ...style.grammar,
-    sequence,
-    'first ::= ' + first,
-    'second ::= ' + second,
-    'third ::= ' + third,
-  ].join('\n')
-  const stops = request.locale === 'zh' ? ['。', '？', '！'] : ['.', '?', '!']
-  // The question in a two-sentence result is part of the copy.
-  return { grammar, stop: form === 'pair' ? stops.slice(0, 1) : stops }
-}
-
-/** The first draft is free prose. Both attempts use VibeGen on the same local model. */
+/** Spend one inference on the hero. The page can immediately supply authored copy on a miss. */
 async function generateDescription(
   engine: DemoEngine,
   input: string,
   request: DescriptionRequest
 ) {
   const style = writing[request.locale]
-  const recent = request.recent ?? []
-  const unused = style.openings.filter(
-    (opening) =>
-      !recent.some((line) => comparable(line).startsWith(comparable(opening)))
+  let truncated = false
+  const gen = VibeGen(
+    withSampling(engine, { temperature: 0.85, max_tokens: 110 }, (reply) => {
+      truncated = reply.choices[0]?.finish_reason === 'length'
+    }),
+    modelId,
+    { timeout, system_instruction: style.system }
   )
-  const freshOpening = unused[Math.floor(Math.random() * unused.length)]
-  const avoid = [input, ...recent]
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const guided = attempt === 1 ? guidedDescription(request) : undefined
-    let hitTokenLimit = false
-    const gen = VibeGen(
-      withSampling(
-        engine,
-        {
-          temperature: 0.85,
-          max_tokens: 110,
-          ...(guided && {
-            response_format: {
-              type: 'grammar',
-              grammar: guided.grammar,
-            },
-            stop: guided.stop,
-          }),
-        },
-        (reply) => {
-          hitTokenLimit = reply.choices[0]?.finish_reason === 'length'
-        }
-      ),
-      modelId,
-      { timeout, system_instruction: style.system }
-    )
-    const rewrite = gen((_opening: string, _avoid: string[]) => {}, {
-      signature:
-        'completeIntro(opening: string, earlierLinesToAvoid: string[]): string',
-      docstring: guided ? style.guidedBrief : style.brief,
-    })
-    const draft = await rewrite(guided ? '' : freshOpening, avoid).catch(
-      (error: unknown) => {
-        // VibeGen rejects incomplete strings. An unfinished draft gets the same retry as an echo.
-        if (hitTokenLimit) return ''
-        throw error
-      }
-    )
-    // Small models sometimes return their string value in plain ASCII quotes.
-    let text = draft
-      .trim()
-      .normalize('NFC')
-      .replace(/^"([^"\\\r\n]+)"$/u, '$1')
-    // WebLLM excludes the sentence-ending stop string from its returned text.
-    if (guided && text && !/[.!?。！？]$/u.test(text)) {
-      if (guided.stop.length === 1) text += guided.stop[0]
-      else if (request.locale === 'zh')
-        text += /^为什么|[吗呢]$/u.test(text) ? '？' : '。'
-      else
-        text += /^(?:can|could|why|how|what|should)\b/i.test(text) ? '?' : '.'
-    }
-    if (isFreshDescription(text, request)) return text
-  }
-  return null
+  const jobs = style.facts
+  const start = Math.floor(Math.random() * jobs.length)
+  const notes = [
+    'AI',
+    ...jobs.slice(start),
+    ...jobs.slice(0, start),
+    'Python / TypeScript',
+  ].join(' · ')
+  const rewrite = gen((_notes: string) => {}, {
+    signature: 'summarize(notes: string): string',
+    docstring: 'source: ' + input + '\n' + style.brief,
+  })
+  const draft = await rewrite(notes).catch((error: unknown) => {
+    if (truncated) return ''
+    throw error
+  })
+  const text = draft
+    .trim()
+    .normalize('NFC')
+    .replace(/^"([^"\\\r\n]+)"$/u, '$1')
+  return !truncated && usableDescription(text, request) ? text : null
 }
 
 /** Keeps both outcomes model-driven while restricting the simulated retry to zero wait. */

@@ -31,6 +31,7 @@ function LocalizedHero({ locale }: { locale: DemoLocale }) {
   const [intro, setIntro] = useState({
     recent: [] as string[],
     fromLogo: false,
+    generated: false,
   })
   const t = useTranslations('hero')
   const tSite = useTranslations('siteConfig')
@@ -45,16 +46,24 @@ function LocalizedHero({ locale }: { locale: DemoLocale }) {
     }),
     [locale, original, intro.recent]
   )
-  const rememberLine = useCallback((text: string, fromLogo: boolean) => {
-    setIntro((current) =>
-      current.recent[0] === text
-        ? current
-        : {
-            recent: [text, ...current.recent].slice(0, descriptionHistoryLimit),
-            fromLogo,
-          }
-    )
-  }, [])
+  const rememberLine = useCallback(
+    (value: string | null, fromLogo: boolean) => {
+      setIntro((current) => {
+        const text =
+          value ??
+          (t.raw('fallbacks') as string[]).find(
+            (line) => !current.recent.includes(line)
+          )
+        if (!text || current.recent[0] === text) return current
+        return {
+          recent: [text, ...current.recent].slice(0, descriptionHistoryLimit),
+          fromLogo,
+          generated: value !== null,
+        }
+      })
+    },
+    [t]
+  )
 
   const containerVariants = {
     still: { opacity: 1, transition: { duration: 0 } },
@@ -123,6 +132,7 @@ function LocalizedHero({ locale }: { locale: DemoLocale }) {
             <HeroDescription
               request={request}
               fromLogo={intro.fromLogo}
+              generated={intro.generated}
               onLineChange={rememberLine}
             />
           </motion.div>

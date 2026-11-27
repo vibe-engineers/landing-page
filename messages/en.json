@@ -17,6 +17,14 @@
   "hero": {
     "tagline": "Bring vibes into your code.",
     "subcopy": "Let AI check conditions, fill in functions, and decide when to retry in Python or TypeScript.",
+    "fallbacks": [
+      "In Python or TypeScript, let AI test a condition, supply a return value, or decide whether a failed call deserves another try.",
+      "Should this branch run, and what should this function return? AI can help with both questions and with retries in Python or TypeScript.",
+      "Give AI three jobs in your Python or TypeScript code: check conditions, generate function results, and decide when to retry.",
+      "When a call fails, AI can help decide whether to try again. It can also check conditions and supply function results in Python or TypeScript.",
+      "Bring AI into your Python or TypeScript code wherever you need a condition checked, a function result, or a retry decision.",
+      "Your code asks. AI checks the condition, fills in the function result, or decides whether to retry, in Python or TypeScript."
+    ],
     "primaryCta": "Our Vibe Toolkit",
     "secondaryCta": "Vibe With Us",
     "descriptionCredit": "VibeGen wrote this with a browser model.",
@@ -25,17 +33,18 @@
     "autoRewriteOff": "Off",
     "logo": {
       "hint": "Let's Vibe",
+      "clickMe": "Click me",
+      "tapMe": "Tap me",
       "options": "Let's Vibe, try a VibeGen intro rewrite",
       "invite": "Click for some VibeGen Magic!",
-      "halt": "Click to halt the magic!",
-      "preparing": "Preparing the browser model…",
+      "stirring": "Stirring the pot...",
+      "sprinkling": "Sprinkling a touch of magic...",
+      "again": "Click me to see magic again!",
+      "stopHint": "Activate again to stop the rewrite.",
       "writing": "VibeGen is rewriting this line…",
-      "progress": "Model file progress",
       "occupied": "Model in use",
       "wait": "An example is running",
       "stopped": "Canceled · Try again",
-      "loadFailed": "Model couldn’t load · Retry",
-      "retry": "No new rewrite · Try again",
       "updated": "VibeGen rewrote the intro. {line}"
     }
   },
@@ -98,18 +107,20 @@
   },
   "localDemo": {
     "mode": "Browser demo",
+    "stopOther": "Stop {tool}",
+    "heroOwner": "VibeGen (intro)",
     "views": "Example view",
-    "intro": "Try the TypeScript packages with a model running on your device. Your inputs stay in this tab.",
-    "download": "First use may download Qwen2.5 (about 900 MB). All browser demos share the model.",
+    "intro": "Explore the code or run a TypeScript demo on your device.",
+    "download": "First download is about 900 MB.",
     "checkingCache": "Checking for a model on this device…",
     "offlineDownload": "You’re offline. Reconnect to download the model (about 900 MB).",
     "loadRun": "Load model & run",
     "run": "Run example",
     "stop": "Stop",
-    "busy": "Another demo is using the model.",
+    "busy": "{tool} is using the model.",
     "loading": "Preparing the local model…",
     "loadingFiles": "Loading model files…",
-    "running": "Running on your device…",
+    "empty": "Run the example to see its result.",
     "result": "Result",
     "browserCode": "Browser code for {tool}",
     "guide": "Browser guide",
@@ -117,20 +128,23 @@
     "declined": "Retry declined after {attempts, plural, one {# attempt} other {# attempts}}.",
     "stopped": "Retried once. The report was still unavailable after {attempts} attempts.",
     "vibechecks": {
+      "running": "Checking the statement…",
       "label": "Statement",
       "initial": "Ice is cold.",
-      "hint": "Edit the statement. VibeChecks asks the model whether it’s true."
+      "hint": "Ask the model whether this is true."
     },
     "vibegen": {
+      "running": "Finding an antonym…",
       "label": "Word",
       "initial": "hot",
-      "hint": "Give VibeGen a word. Its generated function returns an antonym."
+      "hint": "Find a word with the opposite meaning."
     },
     "viberetry": {
+      "running": "Deciding whether to retry…",
       "label": "Simulated failure",
-      "transient": "The report is still being written",
-      "permanent": "Permission to read the report was denied",
-      "hint": "The first read fails. VibeRetry asks the model whether to try once more."
+      "transient": "Report still being written",
+      "permanent": "Read permission denied",
+      "hint": "The first read fails. Let the model decide whether to retry."
     },
     "error": {
       "load": "The model couldn’t load. Check your connection and available storage, then try again.",
@@ -140,12 +154,14 @@
     }
   },
   "codeExamples": {
+    "intro": "Explore each tool in Python or TypeScript.",
     "title": "See the Vibes in Action",
-    "subtitle": "Run <code>{install}</code> and set <code>GEMINI_API_KEY</code> to try this Gemini example.",
     "copy": "Copy code",
+    "copyInstall": "Copy install command",
     "copied": {
       "title": "Copied",
-      "description": "Copied {tool} ({language})."
+      "description": "Copied {tool} ({language}).",
+      "installDescription": "Copied the {language} install command for {tool}."
     },
     "vibechecks": {
       "label": "vibechecks",
@@ -164,8 +180,8 @@
     "languageLabel": "Programming language",
     "packageLink": "{tool} on {registry}",
     "copyError": {
-      "title": "Couldn’t copy the code",
-      "description": "Select the code and copy it manually."
+      "title": "Couldn’t copy to the clipboard",
+      "description": "Select the text and copy it manually."
     }
   },
   "notice": {
@@ -200,7 +216,7 @@
     },
     "q5": {
       "question": "How do I start experimenting with vibe-driven code?",
-      "answer": "On a supported device, click “Let's Vibe” on the homepage logo to have VibeGen write a fresh intro in your browser. If you need the model, you’ll see the download size (about 900 MB) before you confirm. In the examples, you can try your own input or copy a Python or TypeScript snippet."
+      "answer": "On a supported device, click “Let's Vibe” on the homepage logo to have VibeGen write a fresh intro in your browser. Click again to stop and keep the current intro. In the examples, you can try your own input or copy a Python or TypeScript snippet."
     },
     "q6": {
       "question": "Are the tools open source?",

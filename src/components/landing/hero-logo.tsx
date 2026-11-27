@@ -64,6 +64,9 @@ function RewriteLogo({
   const [invitation, setInvitation] = useState<'closed' | 'preview' | 'pinned'>(
     'closed'
   )
+  const [workingPhrase, setWorkingPhrase] = useState<'stirring' | 'sprinkling'>(
+    'stirring'
+  )
   const [nudging, setNudging] = useState(false)
   const visible = useVisibleMotion(trigger)
   const open = invitation !== 'closed'
@@ -74,11 +77,6 @@ function RewriteLogo({
   const run = demo.runs.description
   const last = run?.request.locale === request.locale ? run : undefined
   const result = last?.result
-  const declined = result?.kind === 'description' && result.value === null
-  const progress =
-    active && state.phase === 'loading' && state.progress > 0
-      ? Math.round(state.progress * 100)
-      : null
 
   /** Hover and focus can reveal the action without unpinning a tapped invitation. */
   function preview() {
@@ -90,6 +88,7 @@ function RewriteLogo({
     setInvitation('pinned')
     if (active) return demo.stop()
     if (occupied) return
+    setWorkingPhrase(Math.random() < 0.5 ? 'stirring' : 'sprinkling')
     demo.run({
       ...request,
       modelAccess:
@@ -141,17 +140,13 @@ function RewriteLogo({
   let label = t('invite')
   let announcement = ''
   if (active) {
-    const writing = state.phase === 'running'
-    label = t('halt')
-    announcement = t(writing ? 'writing' : 'preparing')
+    label = t(workingPhrase)
+    announcement = state.phase === 'running' ? t('writing') : label
   } else if (occupied) {
     label = t('occupied')
-  } else if (last?.error || declined) {
-    announcement = t('retry')
-    if (last?.error === 'cancelled') announcement = t('stopped')
-    if (last?.error === 'load') announcement = t('loadFailed')
-    if (invitation === 'pinned' && last?.error !== 'cancelled')
-      label = announcement
+  } else if (last?.error === 'cancelled') {
+    label = t('again')
+    announcement = t('stopped')
   } else if (result?.kind === 'description' && result.value) {
     announcement = t('updated', { line: result.value })
   }
@@ -185,7 +180,7 @@ function RewriteLogo({
         ref={trigger}
         id="hero-vibe-logo"
         className="hero-vibe-trigger"
-        aria-label={active ? `${t('hint')} · ${t('halt')}` : t('options')}
+        aria-label={active ? `${t('hint')} · ${label}` : t('options')}
         aria-describedby={active ? statusId : undefined}
         aria-controls={panelId}
         aria-expanded={open}
@@ -197,6 +192,16 @@ function RewriteLogo({
         onClick={toggleRewrite}
       >
         {artwork}
+        {idle && (
+          <span className="hero-vibe-prompt" aria-hidden="true">
+            <span className="[@media(pointer:coarse)]:hidden">
+              {t('clickMe')}
+            </span>
+            <span className="hidden [@media(pointer:coarse)]:inline">
+              {t('tapMe')}
+            </span>
+          </span>
+        )}
         <span className="hero-vibe-hint">
           <Sparkles size={12} aria-hidden="true" />
           {t('hint')}
@@ -206,7 +211,7 @@ function RewriteLogo({
         <div className="hero-vibe-note">
           <button
             type="button"
-            className="block min-h-11 w-full rounded-[inherit] px-3 py-1.5"
+            className="block min-h-11 w-full rounded-[inherit] px-3 py-0.5"
             aria-controls="hero-intro"
             aria-describedby={active ? statusId : undefined}
             disabled={occupied}
@@ -231,17 +236,12 @@ function RewriteLogo({
               </span>
             )}
           </button>
-          {progress !== null && (
-            <progress
-              className="hero-vibe-progress"
-              aria-label={t('progress')}
-              value={progress}
-              max={100}
-            />
-          )}
         </div>
       </div>
-      <span id={statusId} role="status" className="sr-only">
+      <span id={statusId} className="sr-only">
+        {t('stopHint')}
+      </span>
+      <span role="status" className="sr-only">
         {announcement}
       </span>
     </div>

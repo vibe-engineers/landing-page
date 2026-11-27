@@ -2,7 +2,6 @@
 
 import { useId, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import { Terminal } from 'lucide-react'
 import {
   inputLimits,
   type DemoRequest,
@@ -55,71 +54,57 @@ export function BrowserExample({ tool }: { tool: ToolName }) {
           }
         )
       : result?.value
-  const fieldClass =
-    'mt-2 block min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 font-code text-base text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring'
+  const ownRun = 'kind' in demo.state && demo.state.kind === tool
   return (
-    <div className="px-4 py-5 sm:px-6 sm:py-6">
-      <form
-        className="space-y-4"
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (valid) demo.run(request)
-        }}
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (
+          valid &&
+          !('kind' in demo.state && demo.state.kind !== 'description')
+        )
+          demo.run(request)
+      }}
+    >
+      <DemoControls
+        kind={tool}
+        error={matches ? last.error : undefined}
+        disabled={!valid}
+        result={result ? String(resultText) : undefined}
       >
-        <div>
-          <label htmlFor={id} className="font-semibold">
-            {t(`${tool}.label`)}
-          </label>
-          {tool === 'viberetry' ? (
-            <select
-              id={id}
-              aria-describedby={`${id}-hint`}
-              className={fieldClass}
-              value={scenario}
-              onChange={(event) =>
-                setScenario(event.target.value as RetryScenario)
-              }
-            >
-              <option value="transient">{t('viberetry.transient')}</option>
-              <option value="permanent">{t('viberetry.permanent')}</option>
-            </select>
-          ) : (
-            <input
-              id={id}
-              aria-describedby={`${id}-hint`}
-              className={fieldClass}
-              value={input}
-              maxLength={inputLimits[tool]}
-              onChange={(event) => setInput(event.target.value)}
-              autoComplete="off"
-            />
-          )}
-          <p
-            id={`${id}-hint`}
-            className="mt-2 text-sm leading-relaxed text-muted-foreground"
+        <label htmlFor={id} className="example-field-label">
+          {t(`${tool}.label`)}
+        </label>
+        <p id={`${id}-hint`} className="example-field-hint">
+          {t(`${tool}.hint`)}
+        </p>
+        {tool === 'viberetry' ? (
+          <select
+            id={id}
+            aria-describedby={`${id}-hint`}
+            className="example-field"
+            disabled={ownRun}
+            value={scenario}
+            onChange={(event) =>
+              setScenario(event.target.value as RetryScenario)
+            }
           >
-            {t(`${tool}.hint`)}
-          </p>
-        </div>
-        <DemoControls
-          kind={tool}
-          error={matches ? last.error : undefined}
-          disabled={!valid}
-        />
-      </form>
-      <div aria-live="polite" aria-atomic="true">
-        {result && (
-          <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-md bg-primary/10 px-3 py-3">
-            <span className="inline-flex items-center gap-1.5 text-sm font-medium text-primary">
-              <Terminal className="size-4" aria-hidden="true" />
-              {t('result')}
-            </span>
-            <output className="break-words font-code text-sm font-semibold">
-              {String(resultText)}
-            </output>
-          </div>
+            <option value="transient">{t('viberetry.transient')}</option>
+            <option value="permanent">{t('viberetry.permanent')}</option>
+          </select>
+        ) : (
+          <input
+            id={id}
+            aria-describedby={`${id}-hint`}
+            className="example-field"
+            value={input}
+            readOnly={ownRun}
+            maxLength={inputLimits[tool]}
+            onChange={(event) => setInput(event.target.value)}
+            autoComplete="off"
+          />
         )}
-      </div>
-    </div>
+      </DemoControls>
+    </form>
   )
 }
