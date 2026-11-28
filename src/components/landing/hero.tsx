@@ -7,11 +7,14 @@ import { useCallback, useMemo, useState } from 'react'
 import {
   descriptionHistoryLimit,
   type DemoLocale,
+  type DemoRequest,
   type DescriptionRequest,
 } from '@/lib/demo/protocol'
 import { ConfettiBackground } from '@/components/landing/confetti'
 import { HeroDescription } from './hero-description'
 import { HeroLogo } from './hero-logo'
+import { useLocalDemos } from './local-demo-provider'
+import type { GuidePhase } from './hero-guide-star'
 import { useLocale, useTranslations } from 'next-intl'
 import { motion } from 'framer-motion'
 import { useEntranceMotion } from '@/hooks/use-entrance-motion'
@@ -33,6 +36,22 @@ function LocalizedHero({ locale }: { locale: DemoLocale }) {
     fromLogo: false,
     generated: false,
   })
+  const lastRun = useLocalDemos()?.runs.description
+  const manualRequest =
+    lastRun?.request.locale === locale ? lastRun.request : undefined
+  const [guide, setGuide] = useState<{
+    request: DemoRequest
+    phase: GuidePhase
+  }>()
+  const guidePhase =
+    guide && guide.request === manualRequest ? guide.phase : 'approaching'
+  const onGuidePhase = useCallback(
+    (phase: GuidePhase) => {
+      if (manualRequest) setGuide({ request: manualRequest, phase })
+    },
+    [manualRequest]
+  )
+
   const t = useTranslations('hero')
   const tSite = useTranslations('siteConfig')
   const entranceMotion = useEntranceMotion()
@@ -114,7 +133,11 @@ function LocalizedHero({ locale }: { locale: DemoLocale }) {
           animate={entranceMotion ? 'visible' : 'still'}
         >
           <motion.div className="relative z-10" variants={itemVariants}>
-            <HeroLogo request={request} />
+            <HeroLogo
+              request={request}
+              guidePhase={guidePhase}
+              onGuidePhase={onGuidePhase}
+            />
           </motion.div>
           <motion.h1
             className="font-headline text-4xl font-black tracking-tighter sm:text-6xl md:text-8xl"
@@ -130,6 +153,8 @@ function LocalizedHero({ locale }: { locale: DemoLocale }) {
           </motion.p>
           <motion.div className="mt-6 w-full max-w-2xl" variants={itemVariants}>
             <HeroDescription
+              guidePhase={guidePhase}
+              onGuidePhase={onGuidePhase}
               request={request}
               fromLogo={intro.fromLogo}
               generated={intro.generated}

@@ -7,7 +7,7 @@ import { useVisibleMotion } from '@/hooks/use-visible-motion'
 import { DemoFailure } from '@/lib/demo/session'
 import type { DemoRequest, DescriptionRequest } from '@/lib/demo/protocol'
 import { useLocalDemos } from './local-demo-provider'
-import { HeroGuideStar } from './hero-ink-flight'
+import { HeroGuideStar, type GuidePhase } from './hero-guide-star'
 import { HeroRewriteText } from './hero-rewrite-text'
 
 const readingTime = 30_000
@@ -15,11 +15,15 @@ const readingTime = 30_000
 /** The exported description also serves first visits, reduced motion, and failed model runs. */
 export function HeroDescription({
   request,
+  guidePhase,
+  onGuidePhase,
   fromLogo,
   generated,
   onLineChange,
 }: {
   request: DescriptionRequest
+  guidePhase: GuidePhase
+  onGuidePhase: (phase: GuidePhase) => void
   fromLogo: boolean
   generated: boolean
   onLineChange: (text: string | null, fromLogo: boolean) => void
@@ -46,17 +50,33 @@ export function HeroDescription({
   const last = run?.request.locale === locale ? run : undefined
   const state = demos?.state
   const activeKind = state && 'kind' in state ? state.kind : undefined
-  const requested = activeKind === 'hero' && Boolean(last)
+  const stopped =
+    guidePhase === 'returning' ||
+    guidePhase === 'cancelled' ||
+    last?.error === 'cancelled'
+  const approaching = Boolean(
+    last && visible && !stopped && guidePhase === 'approaching'
+  )
+  const requested = (activeKind === 'hero' && Boolean(last)) || approaching
   const downloading =
     state?.phase === 'loading' && last?.request.modelAccess === 'allow-download'
   const working = requested || activeKind === 'description'
   const result = last?.result
-  const [returnedGuide, setReturnedGuide] = useState<DemoRequest>()
-  const guideRun =
-    visible && last && !result && (!last.error || last.error === 'cancelled')
-      ? last
-      : undefined
-  const manualStopped = Boolean(last?.error)
+  const writing =
+    state?.phase === 'running' ||
+    (approaching && Boolean(result || last?.error))
+  const showGuide =
+    visible && last && guidePhase !== 'finished' && guidePhase !== 'cancelled'
+  const manualStopped = stopped || Boolean(last?.error)
+  useEffect(() => {
+    if (
+      last &&
+      !visible &&
+      guidePhase !== 'finished' &&
+      guidePhase !== 'cancelled'
+    )
+      onGuidePhase(stopped ? 'cancelled' : 'finished')
+  }, [last, visible, guidePhase, onGuidePhase, stopped])
   const canRotate = Boolean(session && visible && !manualStopped)
   const credit = t('descriptionCredit')
   const controlClass =
@@ -84,18 +104,27 @@ export function HeroDescription({
   }, [showCredit])
 
   useEffect(() => {
-    if (!last || settledManualRequest.current === last.request) return
+    if (!last || approaching || settledManualRequest.current === last.request)
+      return
     if (result?.kind !== 'description' && !last.error) return
     settledManualRequest.current = last.request
-    if (last.error === 'cancelled' || last.error === 'busy') return
+    if (stopped || last.error === 'busy') return
     declined.current = 0
     onLineChange(result?.kind === 'description' ? result.value : null, true)
-  }, [last, result, onLineChange])
+  }, [last, result, onLineChange, approaching, stopped])
 
   useEffect(() => {
     const resume = resumeRequested.current
     resumeRequested.current = false
-    if (!session || !suspend || !visible || paused || manualStopped) return
+    if (
+      !session ||
+      !suspend ||
+      !visible ||
+      paused ||
+      manualStopped ||
+      approaching
+    )
+      return
     let retired = false
     let pending = false
     let timer: number | undefined
@@ -137,6 +166,7 @@ export function HeroDescription({
     request,
     line,
     manualStopped,
+    approaching,
     onLineChange,
   ])
 
@@ -158,11 +188,16 @@ export function HeroDescription({
           requested={requested}
           fromLogo={fromLogo}
         />
-        {guideRun && guideRun.request !== returnedGuide && (
+        {showGuide && (
           <HeroGuideStar
-            request={guideRun.request}
-            returning={guideRun.error === 'cancelled'}
-            onReturned={setReturnedGuide}
+            motion={
+              stopped
+                ? 'return'
+                : !approaching && (result || last.error)
+                  ? 'fade'
+                  : 'travel'
+            }
+            onPhase={onGuidePhase}
           />
         )}
       </p>
@@ -176,7 +211,7 @@ export function HeroDescription({
         }}
       >
         <div className="flex min-h-[var(--credit-target)] items-center justify-center">
-          {requested && (downloading || state?.phase === 'running') ? (
+          {requested && (downloading || writing) ? (
             <span aria-hidden="true" className="hero-writing-cue">
               {downloading ? (
                 <Download size={16} />

@@ -7,6 +7,7 @@ import { ThemedLogo } from '@/components/common/themed-logo'
 import { useVisibleMotion } from '@/hooks/use-visible-motion'
 import type { DescriptionRequest } from '@/lib/demo/protocol'
 import { useLocalDemos } from './local-demo-provider'
+import type { GuidePhase } from './hero-guide-star'
 
 /** Start each idle wiggle 4–7 seconds after the previous one began. */
 function nextWiggleDelayMs() {
@@ -15,6 +16,8 @@ function nextWiggleDelayMs() {
 
 type HeroLogoProps = {
   request: DescriptionRequest
+  guidePhase: GuidePhase
+  onGuidePhase: (phase: GuidePhase) => void
 }
 
 const artwork = (
@@ -31,7 +34,14 @@ const artwork = (
 /** Keep the original artwork until this device can offer a rewrite. */
 export function HeroLogo(props: HeroLogoProps) {
   const demo = useLocalDemos()
-  const active = demo && 'kind' in demo.state && demo.state.kind === 'hero'
+  const run = demo?.runs.description
+  const waitingForStar =
+    run?.request.locale === props.request.locale &&
+    props.guidePhase === 'approaching' &&
+    run.error !== 'cancelled'
+  const active =
+    waitingForStar ||
+    (demo && 'kind' in demo.state && demo.state.kind === 'hero')
   return (
     <div className="hero-logo-stage">
       {demo &&
@@ -48,6 +58,8 @@ export function HeroLogo(props: HeroLogoProps) {
 /** Opening the invitation never authorizes a model download. */
 function RewriteLogo({
   request,
+  guidePhase,
+  onGuidePhase,
   demo,
   active,
 }: HeroLogoProps & {
@@ -86,7 +98,11 @@ function RewriteLogo({
   /** The logo and its callout are the same action for mouse, touch and keyboard. */
   function toggleRewrite() {
     setInvitation('pinned')
-    if (active) return demo.stop()
+    if (active) {
+      onGuidePhase(guidePhase === 'finished' ? 'cancelled' : 'returning')
+      if ('kind' in state && state.kind === 'hero') demo.stop()
+      return
+    }
     if (occupied) return
     setWorkingPhrase(Math.random() < 0.5 ? 'stirring' : 'sprinkling')
     demo.run({
@@ -142,12 +158,17 @@ function RewriteLogo({
   if (active) {
     label = t(workingPhrase)
     announcement = label
-    if (state.phase === 'running') announcement = t('writing')
+    if (state.phase === 'running' || result || last?.error)
+      announcement = t('writing')
     else if (last?.request.modelAccess === 'allow-download')
       announcement = t('downloading')
   } else if (occupied) {
     label = t('occupied')
-  } else if (last?.error === 'cancelled') {
+  } else if (
+    last?.error === 'cancelled' ||
+    guidePhase === 'returning' ||
+    guidePhase === 'cancelled'
+  ) {
     label = t('again')
     announcement = t('stopped')
   } else if (result?.kind === 'description' && result.value) {

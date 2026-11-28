@@ -723,19 +723,14 @@ test.each(['en', 'zh'] as const)(
   }
 )
 
-test('reverses the same star on stop and starts a fresh flight on retry', async () => {
-  const reverse = vi.fn()
-  const cancel = vi.fn()
-  let arrive!: () => void
-  const finished = new Promise<void>((resolve) => {
-    arrive = resolve
-  })
-  const animate = vi.fn(() => ({ reverse, cancel, finished }))
-  Object.defineProperty(HTMLElement.prototype, 'animate', {
-    configurable: true,
-    value: animate,
-  })
-  try {
+test.each([
+  'instant',
+  'stop before landing',
+  'stop during weave',
+  'slow',
+] as const)(
+  'keeps the same guide and respects the visible reveal for %s',
+  async (scenario) => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
       function (this: HTMLElement) {
         return this.id === 'hero-vibe-logo'
@@ -743,36 +738,89 @@ test('reverses the same star on stop and starts a fresh flight on retry', async 
           : new DOMRect(20, 350, 360, 48)
       }
     )
-    render(hero())
-    await advance(0)
-    const action = previewRewrite()
-    const random = vi.spyOn(Math, 'random').mockReturnValue(0.1)
-    fireEvent.click(action)
-    expect(action).toHaveTextContent('Stirring the pot...')
-    expect(animate).toHaveBeenCalledOnce()
-    await emit({ type: 'ready' })
-    await act(async () => fireEvent.click(action))
-    expect(reverse).toHaveBeenCalledOnce()
-    expect(worker.terminate).toHaveBeenCalledOnce()
-    expect(action).toHaveAccessibleName('Click me to see magic again!')
-    expect(document.querySelector('.hero-magic-word')).toBeNull()
-    fireEvent.resize(window)
-    expect(cancel).not.toHaveBeenCalled()
-    expect(document.querySelector('.hero-writing-flight')).toBeInTheDocument()
-    await act(async () => arrive())
-    expect(document.querySelector('.hero-writing-flight')).toBeNull()
-    expect(cancel).toHaveBeenCalledOnce()
-    random.mockReturnValue(0.9)
-    fireEvent.click(action)
-    expect(cancel).toHaveBeenCalled()
-    expect(animate).toHaveBeenCalledTimes(2)
-    expect(action).toHaveTextContent('Sprinkling a touch of magic...')
-    await generated(firstRewrite)
-    expect(reverse).toHaveBeenCalledOnce()
-  } finally {
-    Reflect.deleteProperty(HTMLElement.prototype, 'animate')
+    // jsdom has no SVG geometry. The browser check exercises the actual curves.
+    Object.defineProperties(SVGElement.prototype, {
+      getTotalLength: { configurable: true, value: () => 400 },
+      getPointAtLength: {
+        configurable: true,
+        // Real SVG points inherit x and y. Spreading one silently loses its coordinates.
+        value: (n: number) => Object.create({ x: n, y: n - 250 }),
+      },
+    })
+    try {
+      render(hero())
+      await advance(0)
+      const action = previewRewrite()
+      fireEvent.click(action)
+      await emit({ type: 'ready' })
+      const layer = document.querySelector('.hero-writing-flight')!
+      const star = layer.querySelector('.hero-guide-star')!
+      const position = () => star.getAttribute('transform')
+      expect(layer.querySelectorAll('.hero-star-dust').length).toBeGreaterThan(
+        15
+      )
+      if (scenario === 'instant' || scenario === 'stop before landing')
+        await generated(firstRewrite)
+      const grains = Array.from(
+        layer.querySelectorAll<SVGPathElement>('.hero-star-dust')
+      )
+      const checkDust = () => {
+        expect(grains.every((grain) => Number(grain.style.opacity) > 0)).toBe(
+          true
+        )
+        for (const grain of grains)
+          expect(grain.getAttribute('transform')).toMatch(
+            /^translate\(-?[\d.]+ -?[\d.]+\)/
+          )
+      }
+      await advance(40)
+      checkDust()
+      await advance(560)
+      checkDust()
+      expect(document.querySelector('.hero-rewrite-in')).toBeNull()
+      expect(action).toHaveAccessibleName(workingName)
+      const outbound = position()
+      await advance(scenario === 'stop before landing' ? 100 : 850)
+      expect(position()).not.toBe(outbound)
+      if (scenario.startsWith('stop')) {
+        fireEvent.click(action)
+        expect(layer).toHaveAttribute('data-motion', 'return')
+        expect(action).toHaveAccessibleName('Click me to see magic again!')
+        await advance(200)
+        checkDust()
+        expect(star).toBeInTheDocument()
+        await advance(1000)
+        expect(layer).not.toBeInTheDocument()
+        expect(document.getElementById('hero-intro')).toHaveTextContent(
+          en.hero.subcopy
+        )
+        fireEvent.click(action)
+        expect(document.querySelector('.hero-guide-star')).not.toBe(star)
+      } else {
+        if (scenario === 'slow') {
+          const landing = position()
+          await advance(600)
+          expect(position()).not.toBe(landing)
+          expect(document.querySelector('.hero-rewrite-in')).toBeNull()
+          await generated(firstRewrite)
+        }
+        expect(layer).toHaveAttribute('data-motion', 'fade')
+        expect(document.querySelector('.hero-rewrite-in')).toHaveTextContent(
+          firstRewrite
+        )
+        await advance(220)
+        const opacity = Number(layer.querySelector('svg')!.style.opacity)
+        expect(opacity).toBeGreaterThan(0)
+        expect(opacity).toBeLessThan(1)
+        await advance(650)
+        expect(layer).not.toBeInTheDocument()
+      }
+    } finally {
+      Reflect.deleteProperty(SVGElement.prototype, 'getTotalLength')
+      Reflect.deleteProperty(SVGElement.prototype, 'getPointAtLength')
+    }
   }
-})
+)
 
 test('stopping releases the worker now and lets each moving word finish its current cycle', async () => {
   render(hero())
